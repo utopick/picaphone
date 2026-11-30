@@ -17,6 +17,7 @@ localStorage.setItem(CODE_KEY, code);
 
 const QUALITY = { 480: '640x480', 720: '1280x720', 1080: '1920x1080', 2160: '3840x2160', '4k': '3840x2160' };
 if (QUALITY[opts.get('q')]) document.getElementById('quality').value = QUALITY[opts.get('q')];
+if (opts.get('fps') === '60') document.getElementById('fps').value = '60';
 if (clean) {
   document.body.classList.add('clean');
   document.getElementById('video').muted = false;
@@ -27,7 +28,7 @@ let cameraInfo = {};
 
 function viewerObsLink() {
   const u = new URL(location.href);
-  u.search = `?clean=1&code=${code}&q=${$('quality').value.split('x')[1]}${signalingQuery()}`;
+  u.search = `?clean=1&code=${code}&q=${$('quality').value.split('x')[1]}&fps=${$('fps').value}${signalingQuery()}`;
   return u.href;
 }
 
@@ -47,7 +48,7 @@ function renderPairing() {
 
 function showPairing(show) {
   pair.hidden = !show;
-  for (const id of ['flip', 'quality', 'snap', 'pip']) $(id).disabled = show;
+  for (const id of ['flip', 'quality', 'fps', 'snap', 'pip']) $(id).disabled = show;
   if (show) { $('torch').disabled = true; $('unmute').disabled = true; }
 }
 
@@ -127,12 +128,13 @@ function onControlMessage(msg) {
 const send = (m) => conn?.open && conn.send(m);
 function sendQuality() {
   const [w, h] = $('quality').value.split('x').map(Number);
-  send({ type: 'quality', width: w, height: h });
+  send({ type: 'quality', width: w, height: h, fps: Number($('fps').value) });
 }
 
 $('flip').onclick = () => send({ type: 'flip' });
 $('torch').onclick = () => send({ type: 'torch', on: $('torch').getAttribute('aria-pressed') !== 'true' });
 $('quality').onchange = sendQuality;
+$('fps').onchange = sendQuality;
 $('mirror').onclick = () => {
   const on = $('mirror').getAttribute('aria-pressed') !== 'true';
   $('mirror').setAttribute('aria-pressed', String(on));

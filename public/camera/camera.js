@@ -11,7 +11,13 @@ $('codeInput').value = normalizeCode(params.get('code')) || localStorage.getItem
 
 let stream = null, peer = null, call = null, conn = null;
 let facing = 'environment';
-let quality = { width: 1280, height: 720 };
+let quality = { width: 1920, height: 1080, fps: 30, bitrate: 0 };
+
+// Default encoder ceiling per resolution (bits/s). WebRTC's own default is ~2.5 Mbps,
+// which throws away most of what a good phone sensor captures.
+function defaultBitrate(h) {
+  return h >= 2160 ? 35e6 : h >= 1080 ? 14e6 : h >= 720 ? 7e6 : 2.5e6;
+}
 let torchOn = false;
 let running = false, retryTimer = null, wakeLock = null;
 let viewerId = null;
@@ -24,12 +30,15 @@ async function openCamera() {
       facingMode: { ideal: facing },
       width: { ideal: quality.width },
       height: { ideal: quality.height },
-      frameRate: { ideal: 30 },
+      frameRate: { ideal: quality.fps },
     },
     audio: wantAudio ? { echoCancellation: true, noiseSuppression: true } : false,
   });
   const old = stream;
   stream = next;
+  // Favour sharpness over smoothness when bandwidth dips.
+  const vt = stream.getVideoTracks()[0];
+  if (vt && 'contentHint' in vt) vt.contentHint = 'detail';
   preview.srcObject = stream;
   preview.style.transform = facing === 'user' ? 'scaleX(-1)' : '';
   torchOn = false;
@@ -44,7 +53,19 @@ async function openCamera() {
   }
   old?.getTracks().forEach((t) => t.stop());
   updateTorchButton();
+  applyEncoding();
   sendInfo();
+}
+
+async function applyEncoding() {
+  const sender = call?.peerConnection?.getSenders().find((x) => x.track?.kind === 'video');
+  if (!sender) return;
+  const p = sender.getParameters();
+  if (!p.encodings?.length) return; // not negotiated yet; called again on 'connected'
+  p.encodings[0].maxBitrate = quality.bitrate || defaultBitrate(quality.height);
+  p.encodings[0].maxFramerate = quality.fps;
+  p.degradationPreference = 'maintain-resolution';
+  try { await sender.setParameters(p); } catch (e) { console.warn('setParameters', e); }
 }
 
 function videoTrack() { return stream?.getVideoTracks()[0]; }
@@ -69,7 +90,8 @@ async function setTorch(on) {
 function sendInfo() {
   if (!conn?.open) return;
   const s = videoTrack()?.getSettings?.() || {};
-  conn.send({ type: 'info', facing, torch: torchSupported(), torchOn, width: s.width, height: s.height });
+  conn.send({ type: 'info', facing, torch: torchSupported(), torchOn, width: s.width, height: s.height, fps: s.frameRate,
+    bitrate: quality.bitrate || defaultBitrate(quality.height) });
 }
 
 function onControl(msg) {
@@ -77,9 +99,9 @@ function onControl(msg) {
   if (msg.type === 'flip') flip();
   else if (msg.type === 'torch') setTorch(!!msg.on);
   else if (msg.type === 'quality') {
-    quality = { width: msg.width, height: msg.height };
-    videoTrack()?.applyConstraints({ width: { ideal: msg.width }, height: { ideal: msg.height } })
-      .then(sendInfo).catch(() => openCamera());
+    quality = { width: msg.width, height: msg.height, fps: msg.fps || 30, bitrate: msg.bitrate || 0 };
+    videoTrack()?.applyConstraints({ width: { ideal: quality.width }, height: { ideal: quality.height }, frameRate: { ideal: quality.fps } })
+      .then(() => { applyEncoding(); sendInfo(); }).catch(() => openCamera());
   }
 }
 
@@ -96,7 +118,8 @@ function connectToViewer() {
   setStatus(statusEl, 'Calling viewer…', 'warn');
 
   call?.close(); conn?.close();
-  conn = peer.connect(viewerId, { reliable: true });
+  // JSON so non-browser receivers (the desktop bridge) can read control messages.
+  conn = peer.connect(viewerId, { reliable: true, serialization: 'json' });
   conn.on('open', sendInfo);
   conn.on('data', onControl);
 
@@ -106,7 +129,7 @@ function connectToViewer() {
   pc.addEventListener('connectionstatechange', () => {
     if (call !== thisCall) return;
     const s = pc.connectionState;
-    if (s === 'connected') { setStatus(statusEl, 'Streaming', 'ok'); setup.hidden = true; }
+    if (s === 'connected') { setStatus(statusEl, 'Streaming', 'ok'); setup.hidden = true; applyEncoding(); }
     else if (s === 'failed' || s === 'disconnected' || s === 'closed') scheduleRetry('Connection lost');
   });
   call.on('close', () => call === thisCall && scheduleRetry('Viewer closed'));
@@ -186,4 +209,4 @@ $('dim').onclick = () => {
 };
 $('codeInput').addEventListener('keydown', (e) => e.key === 'Enter' && start());
 
-window.__phonecam = { start, stop };
+window.__phonecam = { start, stop, get pc() { return call?.peerConnection; } };

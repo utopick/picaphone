@@ -35,9 +35,13 @@
     <button id="torch" disabled aria-pressed="false">Torch</button>
     <select id="quality" disabled title="Requested resolution">
       <option value="640x480">480p</option>
-      <option value="1280x720" selected>720p</option>
-      <option value="1920x1080">1080p</option>
+      <option value="1280x720">720p</option>
+      <option value="1920x1080" selected>1080p</option>
       <option value="3840x2160">4K</option>
+    </select>
+    <select id="fps" disabled title="Requested frame rate">
+      <option value="30" selected>30 fps</option>
+      <option value="60">60 fps</option>
     </select>
     <button id="mirror" aria-pressed="false">Mirror</button>
     <button id="snap" disabled>Snapshot</button>

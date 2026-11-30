@@ -1,0 +1,38 @@
+name: Build PhoneCam Bridge
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - os: windows-latest
+            name: phonecam-bridge-windows.exe
+          - os: macos-latest
+            name: phonecam-bridge-macos
+          - os: ubuntu-latest
+            name: phonecam-bridge-linux
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r bridge/requirements.txt pyinstaller
+      - run: pyinstaller --onefile --name phonecam-bridge --collect-all aiortc --collect-all av --collect-all pyvirtualcam bridge/phonecam_bridge.py
+      - shell: bash
+        run: |
+          src=dist/phonecam-bridge; [ -f dist/phonecam-bridge.exe ] && src=dist/phonecam-bridge.exe
+          mv "$src" "dist/${{ matrix.name }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: dist/${{ matrix.name }}
+      - if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/${{ matrix.name }}

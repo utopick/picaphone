@@ -17,7 +17,42 @@ Video goes peer-to-peer. The only server involved is a signaling server that int
 
 The viewer keeps the same code across reloads. The phone retries every 3 s, so it reconnects by itself after either side drops.
 
-## Use it as a webcam on your PC (Zoom, Meet, Teams, Discord…)
+## Use it as a real webcam: PhoneCam Bridge (recommended)
+
+`bridge/phonecam_bridge.py` is a small desktop app. It receives the phone's stream directly over WebRTC, with no browser and no OBS window, and outputs it as a system webcam. Every app (Zoom, Meet, Teams, Discord, OBS, the Camera app…) can then pick it.
+
+### 1. Install a virtual-camera driver (once)
+
+| OS | Driver | Setup |
+|---|---|---|
+| **Windows** | OBS's virtual camera driver **or** [Unity Capture](https://github.com/schellingb/UnityCapture) | Install OBS Studio (OBS doesn't need to run afterwards), or run Unity Capture's `Install.bat` and use `--backend unitycapture`. |
+| **macOS** | OBS's camera extension (OBS 30+) | Install OBS, open it, click **Start Virtual Camera** once and approve the system extension, then quit OBS. |
+| **Linux** | v4l2loopback | `sudo apt install v4l2loopback-dkms` then `sudo modprobe v4l2loopback devices=1 exclusive_caps=1 card_label=PhoneCam` |
+
+### 2. Run the bridge
+
+Either download the executable for your OS from the GitHub Releases/Actions build, or run it with Python 3.10+:
+
+```
+pip install -r bridge/requirements.txt
+python bridge/phonecam_bridge.py --app-url https://YOUR-HOST/camera/
+```
+
+It prints a pairing code and a QR code. Scan the QR code with the phone and tap **Start camera**. Then pick **OBS Virtual Camera**, **Unity Video Capture** or **PhoneCam** (Linux) in your meeting app.
+
+The code is remembered in `~/.phonecam/code`, so the installed phone app reconnects by itself next time. Type `f` + Enter to flip cameras, `t` + Enter for the torch, `q` + Enter to quit.
+
+Options: `--resolution 720|1080|1440|2160`, `--fps 30|60`, `--bitrate 20` (Mbps cap), `--new-code`, `--backend`, `--device`. See `--help`.
+
+### Quality notes
+
+- The phone encoder is allowed up to ~14 Mbps at 1080p (35 Mbps at 4K), and the bridge lets it actually use it.
+  WebRTC's defaults would hold it around 2–3 Mbps, throwing away most of what the S21's sensor captures.
+- Chrome on Android usually gives web pages 1080p30. Some phones allow 4K or 60 fps; ask with `--resolution 2160` / `--fps 60` and check what the bridge logs as "Phone camera: …".
+- 5 GHz Wi-Fi with the PC on Ethernet gives the cleanest result.
+- Audio isn't bridged yet. A virtual *microphone* needs a separate driver; use the PC's mic for now.
+
+## Alternative: OBS Browser Source (Zoom, Meet, Teams, Discord…)
 
 A web app can't register a system camera, so use OBS Studio's built-in virtual camera as the bridge:
 
