@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1a1c22">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>PhoneCam</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="../icons/camera.svg">
+  <link rel="apple-touch-icon" href="../icons/camera-192.png">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header>
+    <h1>PhoneCam</h1>
+    <span id="status" class="status">Idle</span>
+  </header>
+  <main>
+    <video id="preview" autoplay playsinline muted></video>
+    <div id="setup" class="overlay">
+      <div class="hint">Enter the code shown on the Viewer (or scan its QR code).</div>
+      <input id="codeInput" class="code-input" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE">
+      <label class="row hint"><input type="checkbox" id="withAudio"> Send microphone audio</label>
+      <button id="start" class="primary">Start camera</button>
+      <div class="hint" id="setupHint"></div>
+    </div>
+  </main>
+  <div class="controls">
+    <button id="flip">Flip</button>
+    <button id="torch" disabled aria-pressed="false">Torch</button>
+    <button id="dim" aria-pressed="false">Dim screen</button>
+    <button id="stop">Stop</button>
+  </div>
+  <script src="../vendor/peerjs.min.js"></script>
+  <script type="module" src="camera.js"></script>
+</body>
+</html>

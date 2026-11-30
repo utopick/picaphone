@@ -1,0 +1,17 @@
+{
+  "name": "phonecam",
+  "version": "1.0.0",
+  "description": "Phone-as-camera PWAs over WebRTC",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo see README"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "peer": "^1.0.2",
+    "peerjs": "^1.5.5",
+    "qrcode-generator": "^2.0.4"
+  }
+}

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1a1c22">
+  <title>PhoneCam Viewer</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="../icons/viewer.svg">
+  <link rel="apple-touch-icon" href="../icons/viewer-192.png">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+  <header>
+    <h1>PhoneCam Viewer</h1>
+    <span id="status" class="status">Starting…</span>
+  </header>
+  <main id="stage">
+    <video id="video" autoplay playsinline muted></video>
+    <div id="stats" class="stats"></div>
+    <div id="pair" class="overlay">
+      <div class="hint">Scan with your phone, or open the Camera app and enter this code:</div>
+      <div id="qr" class="qr"></div>
+      <div id="code" class="code">······</div>
+      <div class="row">
+        <button id="copyLink">Copy camera link</button>
+        <button id="newCode">New code</button>
+      </div>
+      <div class="hint" id="pairHint"></div>
+    </div>
+  </main>
+  <div class="controls">
+    <button id="flip" disabled>Flip camera</button>
+    <button id="torch" disabled aria-pressed="false">Torch</button>
+    <select id="quality" disabled title="Requested resolution">
+      <option value="640x480">480p</option>
+      <option value="1280x720" selected>720p</option>
+      <option value="1920x1080">1080p</option>
+      <option value="3840x2160">4K</option>
+    </select>
+    <button id="mirror" aria-pressed="false">Mirror</button>
+    <button id="snap" disabled>Snapshot</button>
+    <button id="full">Fullscreen</button>
+    <button id="pip" disabled>Pop out</button>
+    <button id="unmute" disabled aria-pressed="false">Audio</button>
+  </div>
+  <script src="../vendor/peerjs.min.js"></script>
+  <script src="../vendor/qrcode.js"></script>
+  <script type="module" src="viewer.js"></script>
+</body>
+</html>
