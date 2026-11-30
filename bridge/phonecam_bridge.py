@@ -263,6 +263,8 @@ class Bridge:
 
     async def _on_offer(self, src: str, p: dict):
         cid, kind = p["connectionId"], p["type"]
+        if kind == "data" and p.get("serialization", "json") != "json":
+            return  # file-transfer channel (recording) – only the browser host uses it
         # One camera at a time: a new call replaces the old one.
         old = self.media_id if kind == "media" else self.data_id
         if old:

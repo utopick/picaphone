@@ -15,8 +15,10 @@
     <h1>PhoneCam Viewer</h1>
     <span id="status" class="status">Starting…</span>
   </header>
+  <div class="layout">
   <main id="stage">
     <video id="video" autoplay playsinline muted></video>
+    <div id="focusRing" class="focus-ring" hidden></div>
     <div id="stats" class="stats"></div>
     <div id="pair" class="overlay">
       <div class="hint">Scan with your phone, or open the Camera app and enter this code:</div>
@@ -30,6 +32,38 @@
       <div class="hint" id="pairHint"></div>
     </div>
   </main>
+  <aside id="studio" class="studio" hidden>
+    <section>
+      <h2>Camera</h2>
+      <label class="ctl"><span>Lens</span><select id="lens"></select></label>
+      <div id="proControls"></div>
+      <div class="row"><button id="resetAuto">Reset to auto</button></div>
+      <p class="hint">Click the video to focus there.</p>
+    </section>
+    <section>
+      <h2>Record</h2>
+      <label class="ctl"><span>Source</span>
+        <select id="recSource">
+          <option value="phone" selected>Phone – full quality</option>
+          <option value="stream">Stream as received</option>
+        </select>
+      </label>
+      <label class="ctl"><span>Bitrate</span>
+        <select id="recBitrate">
+          <option value="20">20 Mbps</option>
+          <option value="40" selected>40 Mbps</option>
+          <option value="60">60 Mbps</option>
+          <option value="100">100 Mbps</option>
+        </select>
+      </label>
+      <label class="ctl"><span>Format</span><select id="recFormat"></select></label>
+      <button id="recBtn" class="primary rec" disabled>● Record</button>
+      <div id="recInfo" class="hint"></div>
+      <p class="hint">“Phone” records on the phone at the bitrate above and streams the file here while recording. Nothing is kept on the phone.</p>
+    </section>
+    <div id="studioError" class="studio-error"></div>
+  </aside>
+  </div>
   <div class="controls">
     <button id="flip" disabled>Flip camera</button>
     <button id="torch" disabled aria-pressed="false">Torch</button>
@@ -45,6 +79,7 @@
     </select>
     <button id="mirror" aria-pressed="false">Mirror</button>
     <button id="snap" disabled>Snapshot</button>
+    <button id="settingsBtn" disabled aria-pressed="false">Studio</button>
     <button id="full">Fullscreen</button>
     <button id="pip" disabled>Pop out</button>
     <button id="unmute" disabled aria-pressed="false">Audio</button>

@@ -1,5 +1,7 @@
 import { makeCode, normalizeCode, peerIdFor, signalingOptions, signalingQuery, registerSW, setStatus } from '../shared.js';
 
+import { createStudio } from './studio.js';
+
 registerSW();
 
 const $ = (id) => document.getElementById(id);
@@ -25,6 +27,7 @@ if (clean) {
 
 let peer = null, call = null, conn = null, statsTimer = null;
 let cameraInfo = {};
+const studio = createStudio({ send: (m) => send(m), video, onStatus: (t, k) => setStatus(statusEl, t, k) });
 
 function viewerObsLink() {
   const u = new URL(location.href);
@@ -81,6 +84,7 @@ function startPeer() {
   });
 
   peer.on('connection', (c) => {
+    if (c.serialization === 'raw') return studio.onFileConnection(c); // recording upload
     if (conn) conn.close();
     conn = c;
     conn.on('data', onControlMessage);
@@ -112,6 +116,8 @@ function onCameraGone() {
   stopStats();
   video.srcObject = null;
   showPairing(true);
+  studio.onCameraGone();
+  $('settingsBtn').disabled = true;
   setStatus(statusEl, 'Camera disconnected – waiting', 'warn');
 }
 
@@ -122,6 +128,9 @@ function onControlMessage(msg) {
     $('torch').setAttribute('aria-pressed', String(!!msg.torchOn));
     $('mirror').setAttribute('aria-pressed', String(msg.facing === 'user'));
     video.style.transform = msg.facing === 'user' ? 'scaleX(-1)' : '';
+    studio.onInfo(msg);
+  } else if (msg?.type === 'error') {
+    studio.onError(msg);
   }
 }
 

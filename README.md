@@ -84,3 +84,33 @@ Then open the viewer with `?host=your.host&port=443&path=/&secure=1`. The settin
 ## Dev
 
 `npm install` pulls PeerJS and qrcode-generator. Their browser builds are vendored in `public/vendor/`, so the site has no runtime CDN dependencies.
+
+## Studio: control and record from the PC
+
+Click **Studio** in the viewer. The phone only captures and sends; everything is set from the PC.
+
+- **Camera:** lens picker, plus whatever manual controls the phone's browser exposes for that lens (exposure mode, shutter, ISO, exposure compensation, white balance / color temperature, focus mode / distance, zoom, torch…). Click the video to focus there. Settings are remembered and re-applied when the phone reconnects. **Reset to auto** returns to automatic.
+- **Record → Phone – full quality:** the phone records its own camera at 20–100 Mbps (independent of the live stream's compression) and streams the file to the PC *while recording*. In Chrome/Edge you choose where it's saved and it's written straight to disk; other browsers download it at the end.
+  Use **WebM · H.264** for live transfer. Chrome's MP4 recorder only hands over the file when you stop, so the phone has to hold it in memory.
+- **Record → Stream as received:** records exactly what the viewer shows. Smaller files at lower quality.
+
+## Control protocol (for alternative senders, e.g. a native Android app)
+
+The sender places a PeerJS media call to `phonecam-v1-<CODE>` and opens a data connection with `serialization: 'json'`, `label: 'control'`.
+
+Host → phone:
+- `{type:'quality', width, height, fps, bitrate?}`
+- `{type:'flip'}`
+- `{type:'device', deviceId}`
+- `{type:'torch', on}`
+- `{type:'set', constraints:{exposureMode, exposureTime, iso, …, pointsOfInterest:[{x,y}]}}`
+- `{type:'rec-start', mime, bitrate}`
+- `{type:'rec-stop'}`
+
+Phone → host:
+- `{type:'info', width, height, fps, facing, deviceId, devices:[{deviceId,label}], caps:{…}, settings:{…}, recMimes:[…], recording, torch, torchOn, bitrate}`
+- `{type:'error', message}`
+
+Capability and setting names and units follow the W3C Media Capture spec (`exposureTime` is in 100 µs units).
+
+Recordings use a separate data connection with `serialization: 'raw'`. It carries a `{"type":"begin","mime":…}` string, then binary chunks, then `{"type":"end"}`.

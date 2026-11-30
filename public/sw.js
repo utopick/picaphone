@@ -1,10 +1,10 @@
 // App-shell cache for both PhoneCam apps. Bump VERSION to ship updates.
-const VERSION = 'phonecam-v1';
+const VERSION = 'phonecam-v2';
 const SHELL = [
   './', './style.css', './shared.js',
   './vendor/peerjs.min.js', './vendor/qrcode.js',
   './camera/', './camera/camera.js', './camera/manifest.webmanifest',
-  './viewer/', './viewer/viewer.js', './viewer/manifest.webmanifest',
+  './viewer/', './viewer/viewer.js', './viewer/studio.js', './viewer/manifest.webmanifest',
   './icons/camera.svg', './icons/viewer.svg',
   './icons/camera-192.png', './icons/viewer-192.png',
 ];
