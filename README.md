@@ -17,6 +17,19 @@ Video goes peer-to-peer. The only server involved is a signaling server that int
 
 The viewer keeps the same code across reloads. The phone retries every 3 s, so it reconnects by itself after either side drops.
 
+## Use it as a webcam on your PC (Zoom, Meet, Teams, Discord…)
+
+A web app can't register a system camera, so use OBS Studio's built-in virtual camera as the bridge:
+
+1. Open the viewer once, click **Copy OBS link**, then close that browser tab. Only one viewer can hold a code at a time.
+   The link looks like `…/viewer/?clean=1&code=ABC123&q=1080`.
+2. In OBS, add a **Browser** source with that URL. Set width/height to 1920×1080 (or 1280×720 with `q=720`).
+   Tick "Control audio via OBS" if you send the phone's mic.
+3. Start the phone camera. Before it connects, the source shows the QR code, so you can scan it straight from the OBS preview.
+4. Click **Start Virtual Camera** in OBS, then pick **OBS Virtual Camera** as the webcam in your meeting app.
+
+`?clean=1` hides all UI and fills the frame. `?code=` pins the pairing code so it survives restarts. `?q=480|720|1080|4k` sets the resolution requested from the phone.
+
 ## Self-hosted signaling (optional)
 
 Run a [PeerJS server](https://github.com/peers/peerjs-server):
@@ -31,7 +44,7 @@ Then open the viewer with `?host=your.host&port=443&path=/&secure=1`. The settin
 
 - Only STUN is configured, with no TURN relay. Most home/office networks connect fine. Strict NATs or some mobile carriers may not. Add a TURN server to `iceServers` in `public/shared.js` if needed.
 - iOS stops the camera when the screen locks or the app is backgrounded. Keep it in the foreground; **Dim screen** helps.
-- This is not a system webcam driver. To use it in Zoom/Meet, capture the viewer window with OBS → Virtual Camera.
+- This is not a webcam driver itself. See the OBS section above.
 
 ## Dev
 

@@ -54,3 +54,9 @@ input.code-input { width: 9ch; text-align: center; font: 700 24px ui-monospace, 
 .stats { position: absolute; left: 10px; top: 10px; font: 12px ui-monospace, monospace; background: rgba(0,0,0,.55); padding: 4px 8px; border-radius: 6px; pointer-events: none; }
 .stats:empty { display: none; }
 a { color: var(--accent); }
+
+/* ?clean=1 – video only, for OBS Browser Source → Virtual Camera */
+body.clean { background: #000; }
+body.clean header, body.clean .controls, body.clean .stats, body.clean #pair .row, body.clean #pair .hint { display: none; }
+body.clean #pair { background: #000; }
+body.clean video { object-fit: cover; }

@@ -1,4 +1,4 @@
-import { makeCode, peerIdFor, signalingOptions, signalingQuery, registerSW, setStatus } from '../shared.js';
+import { makeCode, normalizeCode, peerIdFor, signalingOptions, signalingQuery, registerSW, setStatus } from '../shared.js';
 
 registerSW();
 
@@ -6,11 +6,30 @@ const $ = (id) => document.getElementById(id);
 const video = $('video'), statusEl = $('status'), pair = $('pair');
 const CODE_KEY = 'phonecam.viewerCode';
 
-let code = localStorage.getItem(CODE_KEY) || makeCode();
+// URL options (handy for an OBS Browser Source):
+//   ?code=ABC123  pin the pairing code   ?q=1080  request 1280x720/1920x1080/…
+//   ?clean=1      video only: no header, buttons, stats; audio unmuted so OBS can capture it
+const opts = new URLSearchParams(location.search);
+const clean = opts.get('clean') === '1';
+const pinned = normalizeCode(opts.get('code'));
+let code = pinned || localStorage.getItem(CODE_KEY) || makeCode();
 localStorage.setItem(CODE_KEY, code);
+
+const QUALITY = { 480: '640x480', 720: '1280x720', 1080: '1920x1080', 2160: '3840x2160', '4k': '3840x2160' };
+if (QUALITY[opts.get('q')]) document.getElementById('quality').value = QUALITY[opts.get('q')];
+if (clean) {
+  document.body.classList.add('clean');
+  document.getElementById('video').muted = false;
+}
 
 let peer = null, call = null, conn = null, statsTimer = null;
 let cameraInfo = {};
+
+function viewerObsLink() {
+  const u = new URL(location.href);
+  u.search = `?clean=1&code=${code}&q=${$('quality').value.split('x')[1]}${signalingQuery()}`;
+  return u.href;
+}
 
 function cameraLink() {
   const url = new URL('../camera/', location.href);
@@ -145,6 +164,11 @@ $('newCode').onclick = () => {
   localStorage.setItem(CODE_KEY, code);
   renderPairing();
   startPeer();
+};
+$('copyObs').onclick = async () => {
+  try { await navigator.clipboard.writeText(viewerObsLink()); $('copyObs').textContent = 'Copied!'; }
+  catch { prompt('OBS Browser Source URL:', viewerObsLink()); }
+  setTimeout(() => ($('copyObs').textContent = 'Copy OBS link'), 1500);
 };
 $('copyLink').onclick = async () => {
   try { await navigator.clipboard.writeText(cameraLink()); $('copyLink').textContent = 'Copied!'; }
