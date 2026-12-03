@@ -52,6 +52,18 @@ Options: `--resolution 720|1080|1440|2160`, `--fps 30|60`, `--bitrate 20` (Mbps 
 - 5 GHz Wi-Fi with the PC on Ethernet gives the cleanest result.
 - Audio isn't bridged yet. A virtual *microphone* needs a separate driver; use the PC's mic for now.
 
+## Windows 11 without installing anything: network camera mode (Android app)
+
+The Android app in `android/` has a second mode, **Network camera (Windows)**. In this mode the phone presents itself on your Wi-Fi as an ONVIF IP camera with an H.264 RTSP stream. Windows 11 can add it as a regular camera, so it shows up in Teams, Zoom and the Camera app without any driver, OBS or admin rights.
+
+1. Open PhoneCam on the phone and tap **Network camera (Windows)**. The screen shows the phone's address, the user `phonecam` and a password that stays the same between runs.
+2. On the laptop, which must be on the same Wi-Fi, go to Settings → Bluetooth & devices → Cameras → Search for cameras, pick **PhoneCam** and enter that user and password.
+3. Choose the PhoneCam camera in your meeting app.
+
+The stream is 1920×1080. On the phone, volume + turns the picture in 90° steps and volume − mirrors it. For everything else, open `http://<phone address>:8000/` in a browser and log in with the same user and password. That page controls the lens, zoom, focus, exposure, white balance, torch, stabilization and picture adjustments, and the phone remembers the settings.
+
+Windows sends the video over TCP. The phone turns down UDP on purpose, because Windows' firewall usually drops it. To see what a client asks for, run `adb logcat -s PhoneCamNet`.
+
 ## Alternative: OBS Browser Source (Zoom, Meet, Teams, Discord…)
 
 A web app can't register a system camera, so use OBS Studio's built-in virtual camera as the bridge:

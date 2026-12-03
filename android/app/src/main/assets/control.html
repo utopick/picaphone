@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PhoneCam controls</title>
+<style>
+  :root { color-scheme: light dark; --line: #8884; --accent: #2f7cf6; }
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 0 auto; max-width: 760px; padding: 16px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  p.hint { margin: 0 0 16px; opacity: .7; }
+  section { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px 6px; margin: 0 0 14px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; opacity: .7; margin: 0 0 6px; }
+  .row { display: grid; grid-template-columns: 150px 1fr 90px; align-items: center; gap: 10px; min-height: 36px; }
+  .row label { font-weight: 500; }
+  .row output { text-align: right; font-variant-numeric: tabular-nums; opacity: .8; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  select, button { font: inherit; padding: 4px 8px; }
+  .buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+  .buttons button[aria-pressed=true] { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .off { opacity: .4; pointer-events: none; }
+  #err { color: #d33; min-height: 1.4em; }
+</style>
+</head>
+<body>
+<h1>PhoneCam controls</h1>
+<p class="hint">Changes apply to the live camera right away and are remembered by the phone.</p>
+<div id="err"></div>
+<div id="ui">Loading…</div>
+
+<script>
+let caps = {}, cfg = {};
+const ui = document.getElementById('ui');
+const err = document.getElementById('err');
+
+// Send changes, at most one request in flight; the latest value wins.
+let pending = {}, busy = false;
+async function send(changes) {
+  Object.assign(pending, changes);
+  if (busy) return;
+  busy = true;
+  while (Object.keys(pending).length) {
+    const body = JSON.stringify(pending); pending = {};
+    try {
+      const r = await fetch('api/set', { method: 'POST', body });
+      if (!r.ok) throw new Error(r.status + ' ' + r.statusText);
+      const s = await r.json();
+      caps = s.caps; cfg = s.cfg; err.textContent = '';
+      // These change which controls are shown.
+      if (['camera', 'reset', 'exposure', 'focusMode'].some((k) => k in JSON.parse(body))) render();
+    } catch (e) { err.textContent = 'Could not reach the phone: ' + e.message; }
+  }
+  busy = false;
+}
+
+const el = (tag, props = {}, ...kids) => {
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...kids);
+  return e;
+};
+
+function section(title, ...rows) {
+  const s = el('section', {}, el('h2', { textContent: title }), ...rows.filter(Boolean));
+  return s.children.length > 1 ? s : null;
+}
+
+function row(label, control, out) {
+  return el('div', { className: 'row' }, el('label', { textContent: label }), control, out || el('span'));
+}
+
+// A slider. `toUi`/`fromUi` convert between the stored value and the slider position (e.g. log scale).
+function slider(label, key, min, max, step, def, fmt = (v) => v, toUi = (v) => v, fromUi = (v) => v) {
+  const value = key in cfg ? cfg[key] : def;
+  const out = el('output', { textContent: fmt(value) });
+  const input = el('input', { type: 'range', min: toUi(min), max: toUi(max), step, value: toUi(value) });
+  input.oninput = () => { const v = fromUi(+input.value); out.textContent = fmt(v); send({ [key]: v }); };
+  input.ondblclick = () => { input.value = toUi(def); out.textContent = fmt(def); send({ [key]: null }); };
+  return row(label, input, out);
+}
+
+function select(label, key, options, def) {
+  if (!options || options.length < 2) return null;
+  const s = el('select', {}, ...options.map(([v, t]) => el('option', { value: v, textContent: t })));
+  s.value = key in cfg ? cfg[key] : def;
+  s.onchange = () => send({ [key]: s.value === def ? null : s.value });
+  return row(label, s);
+}
+
+function toggle(label, key, def = false) {
+  const c = el('input', { type: 'checkbox', checked: key in cfg ? cfg[key] : def });
+  c.onchange = () => send({ [key]: c.checked });
+  return row(label, el('div', {}, c));
+}
+
+function choices(label, key, values, def, fmt = (v) => v) {
+  const box = el('div', { className: 'buttons' });
+  const cur = key in cfg ? cfg[key] : def;
+  for (const v of values) {
+    const b = el('button', { textContent: fmt(v) });
+    b.setAttribute('aria-pressed', String(v === cur));
+    b.onclick = () => { send({ [key]: v }); box.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); };
+    box.append(b);
+  }
+  return row(label, box);
+}
+
+const opts = (list) => (list || []).map((v) => [v, v[0].toUpperCase() + v.slice(1)]);
+const shutterText = (ns) => ns >= 1e9 ? (ns / 1e9).toFixed(1) + ' s' : '1/' + Math.round(1e9 / ns) + ' s';
+
+function render() {
+  ui.innerHTML = '';
+  const c = caps;
+  const fps = cfg.fps || 30;
+  const manualExp = cfg.exposure === 'manual';
+  const manualFocus = cfg.focusMode === 'manual';
+
+  ui.append(...[
+    section('Camera',
+      select('Lens', 'camera', c.cameras.map((x) => [x.id, x.label]), c.camera),
+      c.zoom && c.zoom.max > c.zoom.min ? slider('Zoom', 'zoom', c.zoom.min, c.zoom.max, 0.05, 1, (v) => (+v).toFixed(2) + '×') : null,
+      choices('Rotate', 'rotation', [0, 90, 180, 270], 0, (v) => v + '°'),
+      toggle('Mirror', 'mirror'),
+      c.torch ? toggle('Torch', 'torch') : null,
+    ),
+    section('Focus',
+      select('Mode', 'focusMode', [['continuous', 'Automatic'], ...opts(c.focus.filter((m) => m !== 'continuous'))], 'continuous'),
+      manualFocus ? slider('Distance', 'focus', 0, c.focusMax, 0.01, 0,
+        (d) => (+d === 0 ? '∞' : (100 / d < 100 ? Math.round(100 / d) + ' cm' : (1 / d).toFixed(1) + ' m'))) : null,
+    ),
+    section('Exposure',
+      c.iso ? select('Mode', 'exposure', [['auto', 'Automatic'], ['manual', 'Manual']], 'auto') : null,
+      !manualExp && c.ev ? slider('Brightness (EV)', 'ev', c.ev.min, c.ev.max, 1, 0, (v) => (v * c.ev.step >= 0 ? '+' : '') + (v * c.ev.step).toFixed(1)) : null,
+      !manualExp && c.aeLock ? toggle('Lock exposure', 'aeLock') : null,
+      manualExp ? slider('ISO', 'iso', c.iso.min, c.iso.max, 0.01, 400, (v) => Math.round(v),
+        Math.log, (v) => Math.round(Math.exp(v))) : null,
+      manualExp ? slider('Shutter', 'shutter', c.shutter.min, Math.min(c.shutter.max, 1e9 / fps), 0.01, Math.round(1e9 / fps / 2),
+        shutterText, Math.log, (v) => Math.round(Math.exp(v))) : null,
+      select('Anti-flicker', 'antibanding', opts(c.antibanding), 'auto'),
+    ),
+    section('Colour',
+      select('White balance', 'awb', opts(c.awb), 'auto'),
+      c.awbLock ? toggle('Lock white balance', 'awbLock') : null,
+      select('Effect', 'effect', opts(c.effect), 'none'),
+    ),
+    section('Picture (applied on the phone\'s GPU)',
+      ...Object.entries(c.picture).map(([k, p]) => slider(k[0].toUpperCase() + k.slice(1), k, p.min, p.max, 0.01, p.default, (v) => (+v).toFixed(2))),
+    ),
+    section('Processing',
+      c.stabilization ? toggle('Video stabilization', 'stabilization') : null,
+      c.ois ? toggle('Optical stabilization', 'ois', true) : null,
+      select('Noise reduction', 'noise', opts(c.noise), 'fast'),
+      select('Edge sharpening', 'edge', opts(c.edge), 'fast'),
+    ),
+    section('Stream',
+      c.fps.length > 1 ? choices('Frame rate', 'fps', c.fps, 30, (v) => v + ' fps') : null,
+      slider('Bitrate', 'bitrate', 2, 30, 1, 8, (v) => v + ' Mbps'),
+    ),
+  ].filter(Boolean));
+
+  const reset = el('button', { textContent: 'Reset everything except lens and rotation' });
+  reset.onclick = () => send({ reset: true });
+  ui.append(el('p', { className: 'hint', textContent: 'Double-click a slider to put it back to its default.' }), reset);
+}
+
+fetch('api/state').then((r) => r.json()).then((s) => { caps = s.caps; cfg = s.cfg; render(); })
+  .catch((e) => { ui.textContent = 'Could not load the camera settings: ' + e.message; });
+</script>
+</body>
+</html>

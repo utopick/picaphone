@@ -50,6 +50,7 @@ class StreamService : Service() {
         wake?.release()
         wifi?.release()
         Engine.stop()
+        NetCam.stop()
     }
 
     companion object {
