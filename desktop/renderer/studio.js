@@ -393,7 +393,11 @@ window.Studio = (() => {
       busy = true;
       while (Object.keys(pending).length) {
         const sent = pending; pending = {};
-        try { s.state = JSON.parse((await pc.api(s.id, 'POST', '/api/set', sent)).data); } catch (e) { toast(e.message.replace(/^.*Error: /, ''), { error: true }); }
+        try {
+          s.state = JSON.parse((await pc.api(s.id, 'POST', '/api/set', sent)).data);
+          // The answer to a lens change still describes the old lens; ask again once the new one is open.
+          if ('camera' in sent) { await new Promise((r) => setTimeout(r, 1500)); s.state = JSON.parse((await pc.api(s.id, 'GET', '/api/state')).data); }
+        } catch (e) { toast(e.message.replace(/^.*Error: /, ''), { error: true }); }
       }
       busy = false;
       if (redraw && focusKey === s.key) renderBelt();

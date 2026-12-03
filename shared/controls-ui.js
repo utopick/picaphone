@@ -76,7 +76,9 @@
       while (Object.keys(pending).length && alive) {
         const sent = pending; pending = {};
         try {
-          const s = await api.set(sent);
+          let s = await api.set(sent);
+          // The answer to a lens change still describes the old lens; ask again once the new one is open.
+          if ('camera' in sent) { await new Promise((r) => setTimeout(r, 1500)); s = await api.state(); }
           caps = s.caps; cfg = s.cfg; err.textContent = '';
           // These change which controls are shown.
           if (['camera', 'reset', 'exposure', 'focusMode', 'awb', 'tonemap', 'scene'].some((k) => k in sent)) render();
