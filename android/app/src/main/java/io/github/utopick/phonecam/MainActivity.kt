@@ -532,7 +532,7 @@ class MainActivity : Activity() {
     private fun askCode() {
         val field = EditText(this).apply {
             hint = "ABC123"
-            setText(prefs.getString("code", ""))
+            setText(prefs.getString("code", "")); setSelectAllOnFocus(true)
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             textSize = 22f
             letterSpacing = 0.15f

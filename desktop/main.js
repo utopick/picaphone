@@ -1,5 +1,6 @@
 // Picaphone desktop: finds phones in network camera mode, shows their health and camera controls, and records them.
-const { app, BrowserWindow, ipcMain, shell, dialog, safeStorage, clipboard } = require('electron');
+const { app, BrowserWindow, ipcMain, shell, dialog, safeStorage, clipboard, protocol, net } = require('electron');
+const { pathToFileURL } = require('url');
 const fs = require('fs');
 const path = require('path');
 const phones = require('./phones');
@@ -67,6 +68,19 @@ function createWindow() {
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 }
 
+// The web viewer (QR pairing over WebRTC), bundled from ../public by "npm run sync". It is served on a private
+// picaphone:// scheme because Chromium won't load its ES modules from file://.
+const WEB = path.join(__dirname, 'web');
+protocol.registerSchemesAsPrivileged([{ scheme: 'picaphone', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
+let viewerWin = null;
+function openViewer() {
+  if (viewerWin) return viewerWin.focus();
+  viewerWin = new BrowserWindow({ width: 1280, height: 820, minWidth: 700, minHeight: 500, backgroundColor: '#0e0f12', title: 'Picaphone viewer' });
+  viewerWin.setMenuBarVisibility(false);
+  viewerWin.loadURL('picaphone://app/viewer/index.html');
+  viewerWin.on('closed', () => { viewerWin = null; });
+}
+
 // ---------- what the window can ask for ----------
 
 ipcMain.handle('phones:list', () => publicList());
@@ -129,12 +143,18 @@ ipcMain.handle('library:rename', (_e, f, name) => {
   return to;
 });
 ipcMain.handle('copy', (_e, text) => clipboard.writeText(text));
+ipcMain.handle('viewer:open', () => { openViewer(); });
 ipcMain.handle('rtsp', async (_e, id) => phones.rtspUrl(await phone(id)));
 
 // ---------- life cycle ----------
 
 app.whenReady().then(() => {
   load();
+  protocol.handle('picaphone', (req) => {
+    const file = path.join(WEB, decodeURIComponent(new URL(req.url).pathname));
+    if (!file.startsWith(WEB + path.sep)) return new Response('Not found', { status: 404 });
+    return net.fetch(pathToFileURL(file).toString());
+  });
   createWindow();
   scan();
   setInterval(scan, 8000);

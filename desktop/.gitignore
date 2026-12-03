@@ -1,4 +1,5 @@
 node_modules/
 dist/
-# Copied from ../shared by "npm run sync".
+# Copied from ../shared and ../public by "npm run sync".
 shared/
+web/

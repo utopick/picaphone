@@ -25,7 +25,7 @@ This manual is for whoever builds, changes or fixes Picaphone. It says what each
 | `android/app/src/main/java/org/webrtc/PicaphoneDrawer.kt` | The GPU shader for the picture settings (sharpen, contrast, hue, vignette and the rest) and the framing |
 | `android/app/src/main/assets/control.html` | The control page the phone serves at `http://<phone>:8000/` |
 | `shared/controls-ui.js` | The control panel itself, used by both the control page and the desktop app |
-| `desktop/` | The desktop app (Electron). `main.js` holds the phone list, passwords and recordings, `phones.js` finds phones and signs in, `recorder.js` runs ffmpeg, and `renderer/` is the window |
+| `desktop/` | The desktop app (Electron). `main.js` holds the phone list, passwords and recordings, `phones.js` finds phones and signs in, `recorder.js` runs ffmpeg, and `renderer/` is the window. `npm run sync` copies `shared/` and `public/` (as `web/`) in, since the app bundles the web viewer for QR pairing |
 | `public/` | The web apps published on GitHub Pages: `camera/` (phone), `viewer/` (computer, with the Studio panel in `studio.js`), and `shared.js`, `sw.js` and `vendor/` |
 | `bridge/picaphone_bridge.py` | The webcam bridge in Python: answers the phone's WebRTC call and feeds a virtual camera |
 | `branding/icon.py` | Draws the icon as 32×32 pixel art and writes the SVG and PNGs. `--viewer` draws the mint variant |
@@ -135,6 +135,7 @@ The desktop installers for all three systems come from the "Desktop app" workflo
 | Recording | `desktop/recorder.js` | ffmpeg copies the stream into a fragmented `.part.mp4`, which survives a crash, and remuxes it with `+faststart` on stop. Quitting the app waits for that to finish |
 | The recordings library | `library:*` handlers in `main.js`, `showLibrary` in `app.js` | Every file action checks that the path is inside the recordings folder |
 | The web viewer and camera page | `public/viewer/viewer.js`, `studio.js`, `public/camera/camera.js`, `public/shared.js` | Raise `VERSION` in `public/sw.js` after a change, or installed web apps keep the old files |
+| The viewer inside the desktop app | `openViewer` and the `picaphone://` scheme in `main.js` | It serves `desktop/web/`, a copy of `public/`, because Chromium won't load ES modules from `file://`. Its links point at the public site (`pageUrl` in `viewer.js`), since a phone can't open `picaphone://` |
 | The desktop builds | `build` in `desktop/package.json`, `.github/workflows/desktop.yml` | ffmpeg must stay in `asarUnpack`, because a program can't run from inside the app's archive |
 
 ## 6. FAQ and troubleshooting

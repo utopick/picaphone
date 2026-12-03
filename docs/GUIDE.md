@@ -90,6 +90,8 @@ You can download it from the latest run of the "Desktop app" workflow in the rep
 
 Phones in network camera mode on the same Wi-Fi appear on the left by themselves within a few seconds, and the app keeps looking every few seconds. The ↻ button looks again right away. If your network blocks discovery, which some office and hotel networks do, use **Add a phone by address** with the address the phone shows.
 
+**Pair a phone by QR code** opens the [viewer](#streaming-to-a-viewer) in a window of its own, built into the app. Scan its QR code with **Scan QR code** on the phone, under **Stream to a viewer**, and the picture appears. This way works across networks, but recording and the full controls are only in network camera mode.
+
 The first time you open a phone, the app asks for its password and then remembers it, locked with your system's keychain. Each phone's card shows whether it is online, and once signed in its battery, temperature and warnings such as a hot phone or weak Wi-Fi. At the top of a phone's page you can **Record**, **Copy stream link** (an RTSP link with the password inside, for VLC or OBS), **Rename** the phone and **Forget** it.
 
 ## Camera controls
@@ -137,7 +139,7 @@ The phone serves the same control panel itself at `http://<phone address>:8000/`
 
 This is the other way to send the picture. It works with any computer that has a browser, but the phone app needs the viewer page open, and it isn't a webcam by itself.
 
-1. On the computer, open https://utopick.github.io/picaphone and choose **Viewer**. It shows a QR code and a pairing code.
+1. On the computer, open https://utopick.github.io/picaphone and choose **Viewer**, or press **Pair a phone by QR code** in the desktop app. It shows a QR code and a pairing code.
 2. In the phone app, tap **Scan QR code** under **Stream to a viewer** and point it at the QR code, or tap **Type code** and type the code.
 3. The picture appears in the viewer.
 

@@ -6,7 +6,7 @@
   "main": "main.js",
   "license": "MIT",
   "scripts": {
-    "sync": "node -e \"require('fs').cpSync('../shared', 'shared', { recursive: true })\"",
+    "sync": "node -e \"const fs = require('fs'); fs.cpSync('../shared', 'shared', { recursive: true }); fs.rmSync('web', { recursive: true, force: true }); fs.cpSync('../public', 'web', { recursive: true })\"",
     "start": "npm run sync && electron .",
     "dist": "npm run sync && electron-builder --publish never"
   },
@@ -20,7 +20,7 @@
   "build": {
     "appId": "io.github.utopick.picaphone.desktop",
     "productName": "Picaphone",
-    "files": ["main.js", "preload.js", "phones.js", "recorder.js", "renderer/**", "shared/**"],
+    "files": ["main.js", "preload.js", "phones.js", "recorder.js", "renderer/**", "shared/**", "web/**"],
     "asarUnpack": ["node_modules/ffmpeg-static/**"],
     "mac": { "target": ["dmg", "zip"], "category": "public.app-category.video" },
     "win": { "target": ["nsis", "portable"] },

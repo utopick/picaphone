@@ -29,14 +29,17 @@ let peer = null, call = null, conn = null, statsTimer = null;
 let cameraInfo = {};
 const studio = createStudio({ send: (m) => send(m), video, onStatus: (t, k) => setStatus(statusEl, t, k) });
 
+// Inside the desktop app the page comes from picaphone://, which phones and OBS can't open, so links use the public site.
+const pageUrl = /^https?:$/.test(location.protocol) ? location.href : 'https://utopick.github.io/picaphone/viewer/';
+
 function viewerObsLink() {
-  const u = new URL(location.href);
+  const u = new URL(pageUrl);
   u.search = `?clean=1&code=${code}&q=${$('quality').value.split('x')[1]}&fps=${$('fps').value}${signalingQuery()}`;
   return u.href;
 }
 
 function cameraLink() {
-  const url = new URL('../camera/', location.href);
+  const url = new URL('../camera/', pageUrl);
   return `${url.href}?code=${code}${signalingQuery()}`;
 }
 

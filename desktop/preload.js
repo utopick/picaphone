@@ -11,5 +11,6 @@ contextBridge.exposeInMainWorld('pc', {
     reveal: call('library:reveal'), trash: call('library:trash'), rename: call('library:rename') },
   copy: call('copy'),
   rtsp: call('rtsp'),
+  viewer: call('viewer:open'),
   on: (event, cb) => ipcRenderer.on(event, (_e, data) => cb(data)),
 });

@@ -97,7 +97,8 @@ function show(v) {
   $('main').replaceChildren(el('div', { className: 'notice' },
     el('h1', { textContent: 'Welcome' }),
     el('p', { textContent: 'Pick a phone on the left to see its camera, change its settings and record it. ' +
-      'Phones appear by themselves when they are in network camera mode on the same Wi-Fi as this computer.' })));
+      'Phones appear by themselves when they are in network camera mode on the same Wi-Fi as this computer. ' +
+      'A phone using "Stream to a viewer" pairs instead with "Pair a phone by QR code", which works on any network.' })));
 }
 
 function showPhone(p) {
@@ -184,6 +185,7 @@ $('player').onclose = () => { const v = $('player').querySelector('video'); v.pa
 // ---------- sidebar buttons ----------
 
 $('library').onclick = () => show({ kind: 'library' });
+$('viewer').onclick = () => pc.viewer();
 $('scan').onclick = async () => { $('scan').disabled = true; phones = await pc.phones.scan(); renderPhones(); $('scan').disabled = false; };
 $('add').onclick = async () => {
   const r = await ask('Add a phone by address',
