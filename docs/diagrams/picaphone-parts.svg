@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg viewBox="0 0 736 492" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="picaphone-parts-title picaphone-parts-desc">
+        <title id="picaphone-parts-title">How the parts of Picaphone fit</title>
+        <desc id="picaphone-parts-desc">The phone app works as a network camera that Windows, the desktop app and a browser reach directly, or streams over WebRTC to the web viewer and the bridge, as the web camera page also does.</desc>
+        <defs>
+<marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#8a94a3"/></marker>
+<marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3aa8d8"/></marker>
+<marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a3b8f0"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#0d0f12"/>
+<!-- arrows -->
+<path d="M 192,128 H 262" fill="none" stroke="#3aa8d8" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+<path d="M 192,152 H 220 Q 228,152 228,160 V 324 Q 228,332 236,332 H 262" fill="none" stroke="#8a94a3" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 192,356 H 262" fill="none" stroke="#8a94a3" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 424,126 H 428 Q 436,126 436,118 V 76 Q 436,68 444,68 H 518" fill="none" stroke="#a3b8f0" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<path d="M 424,140 H 518" fill="none" stroke="#a3b8f0" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<path d="M 424,154 H 428 Q 436,154 436,162 V 204 Q 436,212 444,212 H 518" fill="none" stroke="#a3b8f0" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<path d="M 424,330 H 428 Q 436,330 436,322 V 316 Q 436,308 444,308 H 518" fill="none" stroke="#8a94a3" stroke-width="1.2" marker-end="url(#arrow)"/>
+<path d="M 424,358 H 428 Q 436,358 436,366 V 372 Q 436,380 444,380 H 518" fill="none" stroke="#8a94a3" stroke-width="1.2" marker-end="url(#arrow)"/>
+<!-- labels -->
+<rect x="445.0" y="50" width="72" height="12" rx="2" fill="#0d0f12"/>
+<text x="481" y="59" fill="#a3b8f0" font-size="8" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">RTSP + ONVIF</text>
+<rect x="451.0" y="122" width="60" height="12" rx="2" fill="#0d0f12"/>
+<text x="481" y="131" fill="#a3b8f0" font-size="8" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">API + RTSP</text>
+<rect x="451.0" y="194" width="60" height="12" rx="2" fill="#0d0f12"/>
+<text x="481" y="203" fill="#a3b8f0" font-size="8" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">HTTP :8000</text>
+<rect x="445.0" y="290" width="72" height="12" rx="2" fill="#0d0f12"/>
+<text x="481" y="299" fill="#8a94a3" font-size="8" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">PEER TO PEER</text>
+<rect x="445.0" y="362" width="72" height="12" rx="2" fill="#0d0f12"/>
+<text x="481" y="371" fill="#8a94a3" font-size="8" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">PEER TO PEER</text>
+<!-- nodes -->
+<rect x="40" y="112" width="152" height="56" rx="6" fill="#0d0f12"/>
+<rect x="40" y="112" width="152" height="56" rx="6" fill="rgba(58,168,216,0.12)" stroke="#3aa8d8" stroke-width="1"/>
+<rect x="48" y="120" width="40" height="12" rx="2" fill="transparent" stroke="rgba(58,168,216,0.50)" stroke-width="0.8"/>
+<text x="68.0" y="129" fill="#3aa8d8" font-size="7" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">PHONE</text>
+<text x="116.0" y="146.0" fill="#e8ecf1" font-size="12" font-weight="600" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Picaphone app</text>
+<text x="116.0" y="162.0" fill="#8a94a3" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">android/ · Camera2</text>
+<rect x="40" y="328" width="152" height="56" rx="6" fill="#0d0f12"/>
+<rect x="40" y="328" width="152" height="56" rx="6" fill="#161a20" stroke="#e8ecf1" stroke-width="1"/>
+<rect x="48" y="336" width="40" height="12" rx="2" fill="transparent" stroke="rgba(232,236,241,0.40)" stroke-width="0.8"/>
+<text x="68.0" y="345" fill="#e8ecf1" font-size="7" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">PHONE</text>
+<text x="116.0" y="362.0" fill="#e8ecf1" font-size="12" font-weight="600" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Web camera page</text>
+<text x="116.0" y="378.0" fill="#8a94a3" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">public/camera/</text>
+<rect x="264" y="104" width="160" height="72" rx="6" fill="#0d0f12"/>
+<rect x="264" y="104" width="160" height="72" rx="6" fill="#161a20" stroke="#e8ecf1" stroke-width="1"/>
+<rect x="272" y="112" width="32" height="12" rx="2" fill="transparent" stroke="rgba(232,236,241,0.40)" stroke-width="0.8"/>
+<text x="288.0" y="121" fill="#e8ecf1" font-size="7" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">MODE</text>
+<text x="344.0" y="146.0" fill="#e8ecf1" font-size="12" font-weight="600" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Network camera</text>
+<text x="344.0" y="162.0" fill="#8a94a3" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">RTSP · ONVIF · API</text>
+<rect x="264" y="308" width="160" height="72" rx="6" fill="#0d0f12"/>
+<rect x="264" y="308" width="160" height="72" rx="6" fill="#161a20" stroke="#e8ecf1" stroke-width="1"/>
+<rect x="272" y="316" width="32" height="12" rx="2" fill="transparent" stroke="rgba(232,236,241,0.40)" stroke-width="0.8"/>
+<text x="288.0" y="325" fill="#e8ecf1" font-size="7" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">MODE</text>
+<text x="344.0" y="350.0" fill="#e8ecf1" font-size="12" font-weight="600" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Stream to a viewer</text>
+<text x="344.0" y="366.0" fill="#8a94a3" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">WebRTC · PeerJS</text>
+<rect x="520" y="40" width="176" height="56" rx="6" fill="#0d0f12"/>
+<rect x="520" y="40" width="176" height="56" rx="6" fill="rgba(138,148,163,0.10)" stroke="#7d8796" stroke-width="1"/>
+<rect x="528" y="48" width="24" height="12" rx="2" fill="transparent" stroke="rgba(125,135,150,0.50)" stroke-width="0.8"/>
+<text x="540.0" y="57" fill="#7d8796" font-size="7" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">OS</text>
+<text x="608.0" y="74.0" fill="#e8ecf1" font-size="12" font-weight="600" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Windows 11 Cameras</text>
+<text x="608.0" y="90.0" fill="#8a94a3" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">Settings › Cameras</text>
+<rect x="520" y="112" width="176" height="56" rx="6" fill="#0d0f12"/>
+<rect x="520" y="112" width="176" height="56" rx="6" fill="#161a20" stroke="#e8ecf1" stroke-width="1"/>
+<rect x="528" y="120" width="28" height="12" rx="2" fill="transparent" stroke="rgba(232,236,241,0.40)" stroke-width="0.8"/>
+<text x="542.0" y="129" fill="#e8ecf1" font-size="7" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">APP</text>
+<text x="608.0" y="146.0" fill="#e8ecf1" font-size="12" font-weight="600" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Desktop app</text>
+<text x="608.0" y="162.0" fill="#8a94a3" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">desktop/ · Electron</text>
+<rect x="520" y="184" width="176" height="56" rx="6" fill="#0d0f12"/>
+<rect x="520" y="184" width="176" height="56" rx="6" fill="rgba(138,148,163,0.10)" stroke="#7d8796" stroke-width="1"/>
+<rect x="528" y="192" width="48" height="12" rx="2" fill="transparent" stroke="rgba(125,135,150,0.50)" stroke-width="0.8"/>
+<text x="552.0" y="201" fill="#7d8796" font-size="7" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">BROWSER</text>
+<text x="608.0" y="218.0" fill="#e8ecf1" font-size="12" font-weight="600" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Control page</text>
+<text x="608.0" y="234.0" fill="#8a94a3" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">http://phone:8000/</text>
+<rect x="520" y="280" width="176" height="56" rx="6" fill="#0d0f12"/>
+<rect x="520" y="280" width="176" height="56" rx="6" fill="#161a20" stroke="#e8ecf1" stroke-width="1"/>
+<rect x="528" y="288" width="24" height="12" rx="2" fill="transparent" stroke="rgba(232,236,241,0.40)" stroke-width="0.8"/>
+<text x="540.0" y="297" fill="#e8ecf1" font-size="7" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">PC</text>
+<text x="608.0" y="314.0" fill="#e8ecf1" font-size="12" font-weight="600" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Web viewer and OBS</text>
+<text x="608.0" y="330.0" fill="#8a94a3" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">public/viewer/</text>
+<rect x="520" y="352" width="176" height="56" rx="6" fill="#0d0f12"/>
+<rect x="520" y="352" width="176" height="56" rx="6" fill="#161a20" stroke="#e8ecf1" stroke-width="1"/>
+<rect x="528" y="360" width="24" height="12" rx="2" fill="transparent" stroke="rgba(232,236,241,0.40)" stroke-width="0.8"/>
+<text x="540.0" y="369" fill="#e8ecf1" font-size="7" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">PC</text>
+<text x="608.0" y="386.0" fill="#e8ecf1" font-size="12" font-weight="600" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Webcam bridge</text>
+<text x="608.0" y="402.0" fill="#8a94a3" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">bridge/ · Python</text>
+<line x1="40" y1="432" x2="696" y2="432" stroke="rgba(232,236,241,0.12)" stroke-width="0.8"/>
+<text x="40" y="448" fill="#8a94a3" font-size="8" font-family="ui-monospace, Menlo, Consolas, monospace" letter-spacing="0.18em">LEGEND</text>
+<rect x="40" y="464" width="14" height="10" rx="2" fill="rgba(58,168,216,0.12)" stroke="#3aa8d8" stroke-width="1"/>
+<text x="60" y="472" fill="#8a94a3" font-size="8.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">The phone app</text>
+<rect x="156" y="464" width="14" height="10" rx="2" fill="#161a20" stroke="#e8ecf1" stroke-width="1"/>
+<text x="176" y="472" fill="#8a94a3" font-size="8.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">Part of Picaphone</text>
+<rect x="292" y="464" width="14" height="10" rx="2" fill="rgba(138,148,163,0.10)" stroke="#7d8796" stroke-width="1"/>
+<text x="312" y="472" fill="#8a94a3" font-size="8.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">Not ours</text>
+<line x1="380" y1="469" x2="404" y2="469" stroke="#a3b8f0" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<text x="410" y="472" fill="#8a94a3" font-size="8.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">Signed in (Digest)</text>
+      </svg>

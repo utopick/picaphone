@@ -1,6 +1,12 @@
 """Draws the Picaphone icon as 32x32 pixel art and writes it as SVG and as PNGs scaled by whole pixels.
 Run: python3 branding/icon.py  (no dependencies). Change the shapes below and run it again.
-With --viewer it draws the web viewer's variant, the same camera on mint instead of lavender."""
+With --viewer it draws the web viewer's variant, the same camera on mint instead of lavender.
+After a change, copy the results where they are used:
+  icon-192.png  -> android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png and public/icons/camera-192.png
+  icon-512.png  -> android/app/src/main/res/drawable-nodpi/logo.png, public/icons/camera-512.png and img/icon.png
+  icon-1024.png -> desktop/build/icon.png
+  icon.svg      -> public/icons/camera.svg and desktop/renderer/logo.svg
+  viewer-*      -> public/icons/viewer-192.png, viewer-512.png and viewer.svg"""
 import math, struct, zlib, os, sys
 
 N = 32

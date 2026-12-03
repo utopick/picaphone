@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>What happens when you record a phone</title>
+  <!-- utopick skin (diagram-design profile "utopick"): system fonts, no network requests. -->
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; background: #0d0f12; color: #e8ecf1; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 3rem 2rem; }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.66rem; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: #8a94a3; margin-bottom: 0.5rem; }
+    h1 { font: 800 14px ui-monospace, Menlo, Consolas, monospace; letter-spacing: 0.16em; text-transform: uppercase; color: #8a94a3; margin-bottom: 1.5rem; }
+    svg { width: 100%; min-width: 736px; display: block; }
+    @media print { .diagram-container { overflow-x: visible; } svg { min-width: 0; } }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Sequence · Picaphone</p>
+    <h1>What happens when you record a phone</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 736 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="picaphone-recording-title picaphone-recording-desc">
+        <title id="picaphone-recording-title">What happens when you record a phone</title>
+        <desc id="picaphone-recording-desc">The desktop app finds the phone by WS-Discovery, signs in to its API with HTTP Digest, then has ffmpeg pull the RTSP stream into a crash-safe file that becomes a normal MP4 when you stop.</desc>
+        <defs>
+<marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#8a94a3"/></marker>
+<marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#3aa8d8"/></marker>
+<marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#a3b8f0"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#0d0f12"/>
+<line x1="120" y1="88" x2="120" y2="440" stroke="rgba(232,236,241,0.20)" stroke-width="1" stroke-dasharray="3,4"/>
+<line x1="312" y1="88" x2="312" y2="440" stroke="rgba(232,236,241,0.20)" stroke-width="1" stroke-dasharray="3,4"/>
+<line x1="504" y1="88" x2="504" y2="440" stroke="rgba(232,236,241,0.20)" stroke-width="1" stroke-dasharray="3,4"/>
+<line x1="640" y1="88" x2="640" y2="440" stroke="rgba(232,236,241,0.20)" stroke-width="1" stroke-dasharray="3,4"/>
+<path d="M 124,128 H 306" fill="none" stroke="#8a94a3" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="180.0" y="110" width="72" height="12" rx="2" fill="#0d0f12"/>
+<text x="216.0" y="119" fill="#8a94a3" font-size="8" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">WS-DISCOVERY</text>
+<path d="M 308,164 H 126" fill="none" stroke="#8a94a3" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+<rect x="186.0" y="146" width="60" height="12" rx="2" fill="#0d0f12"/>
+<text x="216.0" y="155" fill="#8a94a3" font-size="8" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">PROBEMATCH</text>
+<path d="M 124,200 H 306" fill="none" stroke="#a3b8f0" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<rect x="172.0" y="182" width="88" height="12" rx="2" fill="#0d0f12"/>
+<text x="216.0" y="191" fill="#a3b8f0" font-size="8" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">GET /API/STATUS</text>
+<path d="M 308,236 H 126" fill="none" stroke="#8a94a3" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+<rect x="182.0" y="218" width="68" height="12" rx="2" fill="#0d0f12"/>
+<text x="216.0" y="227" fill="#8a94a3" font-size="8" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">401 + NONCE</text>
+<path d="M 124,272 H 306" fill="none" stroke="#a3b8f0" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<rect x="180.0" y="254" width="72" height="12" rx="2" fill="#0d0f12"/>
+<text x="216.0" y="263" fill="#a3b8f0" font-size="8" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">SIGNED RETRY</text>
+<path d="M 124,308 H 498" fill="none" stroke="#3aa8d8" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+<rect x="292.0" y="290" width="40" height="12" rx="2" fill="#0d0f12"/>
+<text x="312.0" y="299" fill="#3aa8d8" font-size="8" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">RECORD</text>
+<path d="M 500,344 H 318" fill="none" stroke="#a3b8f0" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<rect x="378.0" y="326" width="60" height="12" rx="2" fill="#0d0f12"/>
+<text x="408.0" y="335" fill="#a3b8f0" font-size="8" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">RTSP :8554</text>
+<path d="M 508,380 H 634" fill="none" stroke="#8a94a3" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="544.0" y="362" width="56" height="12" rx="2" fill="#0d0f12"/>
+<text x="572.0" y="371" fill="#8a94a3" font-size="8" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">.PART.MP4</text>
+<path d="M 508,416 H 634" fill="none" stroke="#3aa8d8" stroke-width="1.2" marker-end="url(#arrow-accent)"/>
+<rect x="534.0" y="398" width="76" height="12" rx="2" fill="#0d0f12"/>
+<text x="572.0" y="407" fill="#3aa8d8" font-size="8" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">REMUX ON STOP</text>
+<rect x="56" y="32" width="128" height="56" rx="6" fill="#0d0f12"/>
+<rect x="56" y="32" width="128" height="56" rx="6" fill="rgba(58,168,216,0.12)" stroke="#3aa8d8" stroke-width="1"/>
+<rect x="64" y="40" width="28" height="12" rx="2" fill="transparent" stroke="rgba(58,168,216,0.50)" stroke-width="0.8"/>
+<text x="78.0" y="49" fill="#3aa8d8" font-size="7" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">APP</text>
+<text x="120.0" y="66.0" fill="#e8ecf1" font-size="12" font-weight="600" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Desktop app</text>
+<text x="120.0" y="82.0" fill="#8a94a3" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">main.js</text>
+<rect x="248" y="32" width="128" height="56" rx="6" fill="#0d0f12"/>
+<rect x="248" y="32" width="128" height="56" rx="6" fill="#161a20" stroke="#e8ecf1" stroke-width="1"/>
+<rect x="256" y="40" width="40" height="12" rx="2" fill="transparent" stroke="rgba(232,236,241,0.40)" stroke-width="0.8"/>
+<text x="276.0" y="49" fill="#e8ecf1" font-size="7" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">PHONE</text>
+<text x="312.0" y="66.0" fill="#e8ecf1" font-size="12" font-weight="600" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Phone</text>
+<text x="312.0" y="82.0" fill="#8a94a3" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">network camera</text>
+<rect x="440" y="32" width="128" height="56" rx="6" fill="#0d0f12"/>
+<rect x="440" y="32" width="128" height="56" rx="6" fill="#161a20" stroke="#e8ecf1" stroke-width="1"/>
+<rect x="448" y="40" width="32" height="12" rx="2" fill="transparent" stroke="rgba(232,236,241,0.40)" stroke-width="0.8"/>
+<text x="464.0" y="49" fill="#e8ecf1" font-size="7" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">TOOL</text>
+<text x="504.0" y="66.0" fill="#e8ecf1" font-size="12" font-weight="600" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">ffmpeg</text>
+<text x="504.0" y="82.0" fill="#8a94a3" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">recorder.js</text>
+<rect x="584" y="32" width="112" height="56" rx="6" fill="#0d0f12"/>
+<rect x="584" y="32" width="112" height="56" rx="6" fill="rgba(232,236,241,0.05)" stroke="#8a94a3" stroke-width="1"/>
+<rect x="592" y="40" width="44" height="12" rx="2" fill="transparent" stroke="rgba(138,148,163,0.50)" stroke-width="0.8"/>
+<text x="614.0" y="49" fill="#8a94a3" font-size="7" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">FOLDER</text>
+<text x="640.0" y="66.0" fill="#e8ecf1" font-size="12" font-weight="600" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif" text-anchor="middle">Recordings</text>
+<text x="640.0" y="82.0" fill="#8a94a3" font-size="9" font-family="ui-monospace, Menlo, Consolas, monospace" text-anchor="middle">Videos/Picaphone</text>
+<line x1="40" y1="460" x2="696" y2="460" stroke="rgba(232,236,241,0.12)" stroke-width="0.8"/>
+<text x="40" y="476" fill="#8a94a3" font-size="8" font-family="ui-monospace, Menlo, Consolas, monospace" letter-spacing="0.18em">LEGEND</text>
+<rect x="40" y="492" width="14" height="10" rx="2" fill="rgba(58,168,216,0.12)" stroke="#3aa8d8" stroke-width="1"/>
+<text x="60" y="500" fill="#8a94a3" font-size="8.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">Starts it</text>
+<rect x="136" y="492" width="14" height="10" rx="2" fill="#161a20" stroke="#e8ecf1" stroke-width="1"/>
+<text x="156" y="500" fill="#8a94a3" font-size="8.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">Part of Picaphone</text>
+<rect x="272" y="492" width="14" height="10" rx="2" fill="rgba(232,236,241,0.05)" stroke="#8a94a3" stroke-width="1"/>
+<text x="292" y="500" fill="#8a94a3" font-size="8.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">Files</text>
+<line x1="348" y1="497" x2="372" y2="497" stroke="#a3b8f0" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<text x="378" y="500" fill="#8a94a3" font-size="8.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">Signed in (Digest)</text>
+<line x1="496" y1="497" x2="520" y2="497" stroke="#8a94a3" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#arrow)"/>
+<text x="526" y="500" fill="#8a94a3" font-size="8.5" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">Reply</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

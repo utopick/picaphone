@@ -177,9 +177,9 @@ class MainActivity : Activity() {
             reconnect,
         )
         val network = card(
-            R.drawable.ic_windows, "Windows network camera",
-            "Windows 11 can add this phone as a camera over Wi-Fi, with nothing to install on the computer. " +
-                "Teams, Zoom and the Camera app can then use it like a webcam.",
+            R.drawable.ic_windows, "Network camera",
+            "Windows 11 can add this phone as a camera over Wi-Fi, with nothing to install, so Teams, Zoom and the " +
+                "Camera app use it like a webcam. The Picaphone desktop app finds it too, on Windows, macOS and Linux.",
             buttonRow(pill("Start network camera", null, primary = true) { start(network = true) }),
         )
         homeStatus = text("", 14f, AMBER).apply { setPadding(dp(4), dp(16), dp(4), 0) }
@@ -344,7 +344,7 @@ class MainActivity : Activity() {
             pill("Type") { closeSettings(); askCode() }))
         b.addView(note("The code links this phone to a viewer page. Scanning the viewer's QR code fills it in and connects."))
 
-        b.addView(heading("Windows network camera"))
+        b.addView(heading("Network camera"))
         b.addView(setting("Address", ip ?: "Not on Wi-Fi"))
         b.addView(setting("User", NetCam.USER))
         val renew = pill("New") {
@@ -428,11 +428,12 @@ class MainActivity : Activity() {
             val problem = !NetCam.status.startsWith("Network camera on")
             setPill(
                 if (problem) AMBER else if (watching > 0) RED else GREEN,
-                if (problem) NetCam.status else if (watching > 0) "LIVE on Windows" else "Ready for Windows",
+                if (problem) NetCam.status else if (watching > 0) "LIVE" else "Ready",
             )
             val login = "User  ${NetCam.USER}     Password  ${NetCam.password(this)}"
             info.text = if (infoOpen) titled("Add it in Windows 11",
-                "Settings → Bluetooth & devices → Cameras → Search for cameras, then pick $name.\n\nAddress  $ip\n$login\n\nTap to fold")
+                "Settings → Bluetooth & devices → Cameras → Search for cameras, then pick $name. " +
+                    "The Picaphone desktop app finds it by itself.\n\nAddress  $ip\n$login\n\nTap to fold")
             else titled(login, "Tap for help")
             setOn(mirrorBtn, Controls.mirror)
             setOn(torchBtn, Controls.torch)

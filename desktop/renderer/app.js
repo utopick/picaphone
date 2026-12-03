@@ -41,7 +41,7 @@ function batteryIcon(pct) {
 function renderPhones() {
   const list = $('phones');
   if (!phones.length) {
-    list.replaceChildren(el('div', { className: 'empty', textContent: 'No phones yet. On the phone, open Picaphone and tap "Start network camera"; it appears here within a few seconds if both are on the same Wi-Fi.' }));
+    list.replaceChildren(el('div', { className: 'empty', textContent: 'No phones yet. On the phone, open Picaphone and tap "Start network camera". It appears here within a few seconds if both are on the same Wi-Fi.' }));
     return;
   }
   list.replaceChildren(...phones.map((p) => {
@@ -138,7 +138,7 @@ function passwordForm(p) {
     try { await pc.phones.password(p.id, input.value.trim()); } catch (err) { toast(err.message.replace(/^.*Error: /, ''), { error: true }); }
   };
   return el('div', { className: 'notice' }, el('h3', { textContent: 'Sign in to this phone' }),
-    el('p', { textContent: 'Type the password shown on the phone\'s screen, under "Add it in Windows 11". The app remembers it.' }), form);
+    el('p', { textContent: 'Type the password shown on the phone\'s screen, when you tap its info card. The app remembers it.' }), form);
 }
 
 async function showLibrary() {

@@ -10,7 +10,7 @@ via pyvirtualcam:
   * Windows – OBS Virtual Camera driver or Unity Capture
   * macOS   – OBS Virtual Camera (OBS 30+ installed; OBS does not need to run)
 
-Usage:  python picaphone_bridge.py [--code ABC123] [--app-url https://.../camera/]
+Usage:  python picaphone_bridge.py [--code ABC123] [--app-url https://utopick.github.io/picaphone/camera/]
 """
 
 from __future__ import annotations
@@ -442,7 +442,7 @@ def parse_args(argv=None):
     ap = argparse.ArgumentParser(description="Use the Picaphone phone stream as a system webcam.")
     ap.add_argument("--code", help="pairing code (default: remembered in ~/.phonecam/code)")
     ap.add_argument("--new-code", action="store_true", help="generate and remember a new pairing code")
-    ap.add_argument("--app-url", default=os.environ.get("PHONECAM_APP_URL"),
+    ap.add_argument("--app-url", default=os.environ.get("PHONECAM_APP_URL", "https://utopick.github.io/picaphone/camera/"),
                     help="URL of the camera PWA (e.g. https://you.github.io/picaphone/camera/) – prints a QR code")
     ap.add_argument("--resolution", default="1080", choices=["720", "1080", "1440", "2160"],
                     help="virtual camera size and the size requested from the phone (default 1080)")
