@@ -10,7 +10,7 @@ window.Studio = (() => {
   let selKey = null;         // the source Take puts on air
   const air = { key: null, from: null, t0: 0, dur: 600, type: 'fade' };
   let black = 0, blackTo = 0, zoom = 1, zoomTo = 1, watchers = 0;
-  let root = null, bigRect = null, transition = 'fade', duration = 600, showMixer = false;
+  let root = null, bigRect = null, transition = 'fade', duration = 600, showMixer = false, clickTimer = 0;
 
   const program = Object.assign(document.createElement('canvas'), { width: W, height: H });
   const pctx = program.getContext('2d');
@@ -394,8 +394,9 @@ window.Studio = (() => {
     c.dataset.key = s.key;
     const t = el('div', { className: 'tile' + (s.key === air.key ? ' onair' : '') + (s.key === selKey ? ' sel' : '') }, c,
       el('span', { className: 'tag', textContent: (s.key === air.key ? '● ON AIR  ' : '') + s.name }));
-    t.onclick = () => { selKey = s.key; focusKey = s.key; render(); };
-    t.ondblclick = () => take(s.key);
+    // A click waits a moment before opening the camera big, because the redraw would swallow a double-click's second click.
+    t.onclick = () => { clearTimeout(clickTimer); clickTimer = setTimeout(() => { selKey = s.key; focusKey = s.key; render(); }, 250); };
+    t.ondblclick = () => { clearTimeout(clickTimer); selKey = s.key; take(s.key); };
     t.title = 'Click to see it big, double-click to put it on air';
     return t;
   }
