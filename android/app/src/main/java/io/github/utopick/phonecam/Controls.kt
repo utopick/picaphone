@@ -98,7 +98,7 @@ object Controls {
             ?: ids.firstOrNull { cm.getCameraCharacteristics(it).get(CC.LENS_FACING) == CC.LENS_FACING_BACK } ?: ids.first()
     }
 
-    /** Picture values for the shader, in PhoneCamDrawer.NAMES order. */
+    /** Picture values for the shader, in PicaphoneDrawer.NAMES order. */
     fun picture(): FloatArray {
         val c = cfg
         return PICTURE.map { (k, d) -> c.optDouble(k, d.first.toDouble()).toFloat() }.toFloatArray()

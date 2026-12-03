@@ -1,4 +1,4 @@
-// Shared helpers for the PhoneCam camera + viewer apps.
+// Shared helpers for the Picaphone camera + viewer apps.
 
 const ID_PREFIX = 'phonecam-v1-';
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O/1/I/L

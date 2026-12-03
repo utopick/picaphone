@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "PhoneCam – Camera",
-  "short_name": "PhoneCam",
-  "description": "Stream this phone's camera to a PhoneCam Viewer over WebRTC.",
+  "name": "Picaphone – Camera",
+  "short_name": "Picaphone",
+  "description": "Stream this phone's camera to a Picaphone Viewer over WebRTC.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

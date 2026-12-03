@@ -1,5 +1,6 @@
 """Draws the Picaphone icon as 32x32 pixel art and writes it as SVG and as PNGs scaled by whole pixels.
-Run: python3 branding/icon.py  (no dependencies). Change the shapes below and run it again."""
+Run: python3 branding/icon.py  (no dependencies). Change the shapes below and run it again.
+With --viewer it draws the web viewer's variant, the same camera on mint instead of lavender."""
 import math, struct, zlib, os, sys
 
 N = 32
@@ -8,6 +9,8 @@ C = {
     'iris': (93, 184, 255), 'iris2': (61, 143, 230), 'pupil': (30, 24, 56), 'white': (255, 255, 255),
     'pink': (255, 122, 168), 'blush': (255, 158, 192), 'flash': (255, 212, 92),
 }
+if '--viewer' in sys.argv:
+    C['bg'], C['bg2'] = (172, 234, 208), (150, 220, 190)
 g = [[None] * N for _ in range(N)]
 
 def rrect(x0, y0, x1, y1, r):
@@ -81,8 +84,9 @@ def png(scale, pad=0):
             + chunk(b'IDAT', zlib.compress(bytes(raw), 9)) + chunk(b'IEND', b''))
 
 if __name__ == '__main__':
-    out = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
-    open(os.path.join(out, 'icon.svg'), 'w').write(svg())
-    for name, scale in [('icon-1024.png', 32), ('icon-512.png', 16), ('icon-192.png', 6), ('icon-64.png', 2)]:
-        open(os.path.join(out, name), 'wb').write(png(scale))
+    out = os.path.dirname(os.path.abspath(__file__))
+    base = 'viewer' if '--viewer' in sys.argv else 'icon'
+    open(os.path.join(out, base + '.svg'), 'w').write(svg())
+    for size, scale in [(1024, 32), (512, 16), (192, 6), (64, 2)]:
+        open(os.path.join(out, f'{base}-{size}.png'), 'wb').write(png(scale))
     print('wrote', out)

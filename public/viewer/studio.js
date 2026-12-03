@@ -269,7 +269,7 @@ export function createStudio({ send, video, onStatus }) {
     if (mode === 'phone') {
       const mime = $('recFormat').value || (info.recMimes || [])[0];
       if (!mime) return onStatus?.('Phone cannot record video', 'err');
-      const name = `phonecam-${stamp()}.${extFor(mime)}`;
+      const name = `picaphone-${stamp()}.${extFor(mime)}`;
       let sink;
       try { sink = await openSink(name, mime); } catch { return; } // picker cancelled
       rec = { mode, mime, name, bytes: 0, started: Date.now(), writeChain: Promise.resolve(), ...sink, awaitingBegin: true };
@@ -278,7 +278,7 @@ export function createStudio({ send, video, onStatus }) {
       const stream = video.srcObject;
       if (!stream) return;
       const mime = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9', 'video/webm'].find((m) => MediaRecorder.isTypeSupported(m));
-      const name = `phonecam-stream-${stamp()}.${extFor(mime)}`;
+      const name = `picaphone-stream-${stamp()}.${extFor(mime)}`;
       let sink;
       try { sink = await openSink(name, mime); } catch { return; }
       rec = { mode, mime, name, bytes: 0, started: Date.now(), writeChain: Promise.resolve(), ...sink };

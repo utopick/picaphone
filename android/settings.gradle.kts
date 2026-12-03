@@ -11,5 +11,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "phonecam"
+rootProject.name = "picaphone"
 include(":app")

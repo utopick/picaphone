@@ -3,13 +3,13 @@ package org.webrtc
 import android.opengl.GLES20
 
 /**
- * WebRTC's GlGenericDrawer (package-private, so this file lives in org.webrtc) with PhoneCam's picture adjustments:
+ * WebRTC's GlGenericDrawer (package-private, so this file lives in org.webrtc) with Picaphone's picture adjustments:
  * sharpening, contrast, brightness, saturation, warmth, gamma, tint, hue and vignette, all on the GPU. [values] returns them in that order.
  */
-fun phoneCamDrawer(values: () -> FloatArray): RendererCommon.GlDrawer = PhoneCamDrawer(values)
+fun picaphoneDrawer(values: () -> FloatArray): RendererCommon.GlDrawer = PicaphoneDrawer(values)
 
 // Kotlin won't let a public class extend the package-private GlGenericDrawer, hence the factory above.
-private class PhoneCamDrawer(values: () -> FloatArray) : GlGenericDrawer(FRAGMENT, Callbacks(values)) {
+private class PicaphoneDrawer(values: () -> FloatArray) : GlGenericDrawer(FRAGMENT, Callbacks(values)) {
     private class Callbacks(val values: () -> FloatArray) : GlGenericDrawer.ShaderCallbacks {
         private var loc = IntArray(0)
         private var texel = 0

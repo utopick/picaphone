@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "PhoneCam – Viewer",
-  "short_name": "PhoneCam Viewer",
-  "description": "View a phone camera streamed from the PhoneCam app.",
+  "name": "Picaphone – Viewer",
+  "short_name": "Picaphone Viewer",
+  "description": "View a phone camera streamed from the Picaphone app.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

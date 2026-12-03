@@ -1,4 +1,4 @@
-name: Build PhoneCam Bridge
+name: Build Picaphone Bridge
 
 on:
   push:
@@ -11,11 +11,11 @@ jobs:
       matrix:
         include:
           - os: windows-latest
-            name: phonecam-bridge-windows.exe
+            name: picaphone-bridge-windows.exe
           - os: macos-latest
-            name: phonecam-bridge-macos
+            name: picaphone-bridge-macos
           - os: ubuntu-latest
-            name: phonecam-bridge-linux
+            name: picaphone-bridge-linux
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -23,10 +23,10 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -r bridge/requirements.txt pyinstaller
-      - run: pyinstaller --onefile --name phonecam-bridge --collect-all aiortc --collect-all av --collect-all pyvirtualcam bridge/phonecam_bridge.py
+      - run: pyinstaller --onefile --name picaphone-bridge --collect-all aiortc --collect-all av --collect-all pyvirtualcam bridge/picaphone_bridge.py
       - shell: bash
         run: |
-          src=dist/phonecam-bridge; [ -f dist/phonecam-bridge.exe ] && src=dist/phonecam-bridge.exe
+          src=dist/picaphone-bridge; [ -f dist/picaphone-bridge.exe ] && src=dist/picaphone-bridge.exe
           mv "$src" "dist/${{ matrix.name }}"
       - uses: actions/upload-artifact@v4
         with:

@@ -69,7 +69,7 @@ object Onvif {
         "xmlns:dn=\"http://www.onvif.org/ver10/network/wsdl\" xmlns:tds=\"http://www.onvif.org/ver10/device/wsdl\""
 
     private fun scopes() = "onvif://www.onvif.org/type/video_encoder onvif://www.onvif.org/Profile/Streaming " +
-        "onvif://www.onvif.org/name/PhoneCam onvif://www.onvif.org/hardware/${Build.MODEL.replace(' ', '_')}"
+        "onvif://www.onvif.org/name/Picaphone onvif://www.onvif.org/hardware/${Build.MODEL.replace(' ', '_')}"
 
     private fun xaddr(ip: String?) = "http://${ip ?: NetCam.localIp()?.hostAddress}:$HTTP_PORT/onvif/device_service"
 
@@ -212,7 +212,7 @@ object Onvif {
         "<tt:Port>0</tt:Port><tt:TTL>0</tt:TTL><tt:AutoStart>false</tt:AutoStart></tt:Multicast>" +
         "<tt:SessionTimeout>PT60S</tt:SessionTimeout></$el>"
 
-    private fun profile(el: String) = "<$el token=\"main\" fixed=\"true\"><tt:Name>PhoneCam</tt:Name>" +
+    private fun profile(el: String) = "<$el token=\"main\" fixed=\"true\"><tt:Name>Picaphone</tt:Name>" +
         sourceConfig("tt:VideoSourceConfiguration") + encoderConfig("tt:VideoEncoderConfiguration") + "</$el>"
 
     private fun answer(action: String, xml: String, ip: String?): String? {
@@ -227,7 +227,7 @@ object Onvif {
                     "<tt:Month>${c.get(Calendar.MONTH) + 1}</tt:Month><tt:Day>${c.get(Calendar.DAY_OF_MONTH)}</tt:Day></tt:Date>" +
                     "</tt:UTCDateTime></tds:SystemDateAndTime></tds:GetSystemDateAndTimeResponse>"
             }
-            "GetDeviceInformation" -> "<tds:GetDeviceInformationResponse><tds:Manufacturer>PhoneCam</tds:Manufacturer>" +
+            "GetDeviceInformation" -> "<tds:GetDeviceInformationResponse><tds:Manufacturer>Picaphone</tds:Manufacturer>" +
                 "<tds:Model>${Build.MODEL}</tds:Model><tds:FirmwareVersion>$appVersion</tds:FirmwareVersion>" +
                 "<tds:SerialNumber>${NetCam.uuid.take(8)}</tds:SerialNumber><tds:HardwareId>Android</tds:HardwareId>" +
                 "</tds:GetDeviceInformationResponse>"
@@ -254,7 +254,7 @@ object Onvif {
                 "<tds:Scopes><tt:ScopeDef>Fixed</tt:ScopeDef><tt:ScopeItem>$it</tt:ScopeItem></tds:Scopes>"
             } + "</tds:GetScopesResponse>"
             "GetHostname" -> "<tds:GetHostnameResponse><tds:HostnameInformation><tt:FromDHCP>true</tt:FromDHCP>" +
-                "<tt:Name>PhoneCam</tt:Name></tds:HostnameInformation></tds:GetHostnameResponse>"
+                "<tt:Name>Picaphone</tt:Name></tds:HostnameInformation></tds:GetHostnameResponse>"
             "GetNetworkProtocols" -> "<tds:GetNetworkProtocolsResponse>" +
                 listOf("HTTP" to HTTP_PORT, "RTSP" to NetCam.RTSP_PORT).joinToString("") { (n, p) ->
                     "<tds:NetworkProtocols><tt:Name>$n</tt:Name><tt:Enabled>true</tt:Enabled><tt:Port>$p</tt:Port></tds:NetworkProtocols>"

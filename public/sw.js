@@ -1,5 +1,5 @@
-// App-shell cache for both PhoneCam apps. Bump VERSION to ship updates.
-const VERSION = 'phonecam-v2';
+// App-shell cache for both Picaphone apps. Bump VERSION to ship updates.
+const VERSION = 'picaphone-v3';
 const SHELL = [
   './', './style.css', './shared.js',
   './vendor/peerjs.min.js', './vendor/qrcode.js',

@@ -168,7 +168,7 @@ class MainActivity : Activity() {
         }
         val viewer = card(
             R.drawable.ic_browser, "Stream to a viewer",
-            "On the computer, open utopick.github.io/phonecam and choose Viewer, then scan the QR code it shows. " +
+            "On the computer, open utopick.github.io/picaphone and choose Viewer, then scan the QR code it shows. " +
                 "The viewer works in any browser and as a source in OBS.",
             buttonRow(
                 pill("Scan QR code", R.drawable.ic_qr, primary = true) { scan() },
@@ -377,8 +377,8 @@ class MainActivity : Activity() {
 
         b.addView(heading("About"))
         b.addView(setting("Version", packageManager.getPackageInfo(packageName, 0).versionName ?: ""))
-        b.addView(setting("Website", "utopick.github.io/phonecam", pill("Open") {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://utopick.github.io/phonecam/")))
+        b.addView(setting("Website", "utopick.github.io/picaphone", pill("Open") {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://utopick.github.io/picaphone/")))
         }))
     }
 

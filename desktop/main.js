@@ -1,4 +1,4 @@
-// PhoneCam desktop: finds phones in network camera mode, shows their health and camera controls, and records them.
+// Picaphone desktop: finds phones in network camera mode, shows their health and camera controls, and records them.
 const { app, BrowserWindow, ipcMain, shell, dialog, safeStorage, clipboard } = require('electron');
 const fs = require('fs');
 const path = require('path');
@@ -7,13 +7,13 @@ const recorder = require('./recorder');
 
 // ---------- saved state: known phones and settings, in the app's own data folder ----------
 
-const dataFile = () => path.join(app.getPath('userData'), 'phonecam.json');
+const dataFile = () => path.join(app.getPath('userData'), 'picaphone.json');
 let store = { phones: {}, folder: null };
 function load() {
   try { store = { ...store, ...JSON.parse(fs.readFileSync(dataFile(), 'utf8')) }; } catch { /* first run */ }
 }
 function save() { fs.writeFileSync(dataFile(), JSON.stringify(store, null, 2)); }
-const folder = () => store.folder || path.join(app.getPath('videos'), 'PhoneCam');
+const folder = () => store.folder || path.join(app.getPath('videos'), 'Picaphone');
 
 // Passwords are kept encrypted by the system keychain when it offers one.
 const seal = (p) => safeStorage.isEncryptionAvailable() ? 'enc:' + safeStorage.encryptString(p).toString('base64') : p;
@@ -40,7 +40,7 @@ async function scan() {
     // A phone first added by its address keeps its password and name once discovery finds it.
     const byHost = store.phones[f.host];
     if (byHost && !store.phones[f.id]) { store.phones[f.id] = { ...byHost, id: f.id }; delete store.phones[f.host]; }
-    const p = store.phones[f.id] || { id: f.id, name: 'PhoneCam' + (f.model ? ` (${f.model})` : '') };
+    const p = store.phones[f.id] || { id: f.id, name: 'Picaphone' + (f.model ? ` (${f.model})` : '') };
     store.phones[f.id] = { ...p, host: f.host, port: f.port, model: f.model };
   }
   // Phones added by address don't answer probes from every network; count them online if the API answers.
@@ -60,7 +60,7 @@ function createWindow() {
   win = new BrowserWindow({
     width: 1280, height: 860, minWidth: 900, minHeight: 600,
     backgroundColor: '#0e0f12',
-    title: 'PhoneCam',
+    title: 'Picaphone',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
   });
   win.setMenuBarVisibility(false);
@@ -73,7 +73,7 @@ ipcMain.handle('phones:list', () => publicList());
 ipcMain.handle('phones:scan', () => scan().then(publicList));
 ipcMain.handle('phones:add', async (_e, host, password) => {
   host = host.trim().replace(/^https?:\/\//, '').replace(/[:/].*$/, '');
-  const p = { id: host, name: `PhoneCam at ${host}`, host, port: 8000, password: seal(password) };
+  const p = { id: host, name: `Picaphone at ${host}`, host, port: 8000, password: seal(password) };
   const r = await phones.request({ ...p, password }, 'GET', '/api/status');
   if (r.status === 401) throw new Error('Wrong password');
   if (r.status !== 200) throw new Error(`The phone answered ${r.status}`);

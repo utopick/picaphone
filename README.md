@@ -1,4 +1,4 @@
-# PhoneCam
+# Picaphone
 
 Two installable PWAs that turn a phone into a wireless camera over WebRTC.
 
@@ -17,9 +17,9 @@ Video goes peer-to-peer. The only server involved is a signaling server that int
 
 The viewer keeps the same code across reloads. The phone retries every 3 s, so it reconnects by itself after either side drops.
 
-## Use it as a real webcam: PhoneCam Bridge (recommended)
+## Use it as a real webcam: Picaphone Bridge (recommended)
 
-`bridge/phonecam_bridge.py` is a small desktop app. It receives the phone's stream directly over WebRTC, with no browser and no OBS window, and outputs it as a system webcam. Every app (Zoom, Meet, Teams, Discord, OBS, the Camera app…) can then pick it.
+`bridge/picaphone_bridge.py` is a small desktop app. It receives the phone's stream directly over WebRTC, with no browser and no OBS window, and outputs it as a system webcam. Every app (Zoom, Meet, Teams, Discord, OBS, the Camera app…) can then pick it.
 
 ### 1. Install a virtual-camera driver (once)
 
@@ -27,7 +27,7 @@ The viewer keeps the same code across reloads. The phone retries every 3 s, so i
 |---|---|---|
 | **Windows** | OBS's virtual camera driver **or** [Unity Capture](https://github.com/schellingb/UnityCapture) | Install OBS Studio (OBS doesn't need to run afterwards), or run Unity Capture's `Install.bat` and use `--backend unitycapture`. |
 | **macOS** | OBS's camera extension (OBS 30+) | Install OBS, open it, click **Start Virtual Camera** once and approve the system extension, then quit OBS. |
-| **Linux** | v4l2loopback | `sudo apt install v4l2loopback-dkms` then `sudo modprobe v4l2loopback devices=1 exclusive_caps=1 card_label=PhoneCam` |
+| **Linux** | v4l2loopback | `sudo apt install v4l2loopback-dkms` then `sudo modprobe v4l2loopback devices=1 exclusive_caps=1 card_label=Picaphone` |
 
 ### 2. Run the bridge
 
@@ -35,10 +35,10 @@ Either download the executable for your OS from the GitHub Releases/Actions buil
 
 ```
 pip install -r bridge/requirements.txt
-python bridge/phonecam_bridge.py --app-url https://YOUR-HOST/camera/
+python bridge/picaphone_bridge.py --app-url https://YOUR-HOST/camera/
 ```
 
-It prints a pairing code and a QR code. Scan the QR code with the phone and tap **Start camera**. Then pick **OBS Virtual Camera**, **Unity Video Capture** or **PhoneCam** (Linux) in your meeting app.
+It prints a pairing code and a QR code. Scan the QR code with the phone and tap **Start camera**. Then pick **OBS Virtual Camera**, **Unity Video Capture** or **Picaphone** (Linux) in your meeting app.
 
 The code is remembered in `~/.phonecam/code`, so the installed phone app reconnects by itself next time. Type `f` + Enter to flip cameras, `t` + Enter for the torch, `q` + Enter to quit.
 
@@ -56,13 +56,13 @@ Options: `--resolution 720|1080|1440|2160`, `--fps 30|60`, `--bitrate 20` (Mbps 
 
 The Android app in `android/` has a second mode, **Network camera (Windows)**. In this mode the phone presents itself on your Wi-Fi as an ONVIF IP camera with an H.264 RTSP stream. Windows 11 can add it as a regular camera, so it shows up in Teams, Zoom and the Camera app without any driver, OBS or admin rights.
 
-1. Open PhoneCam on the phone and tap **Network camera (Windows)**. The screen shows the phone's address, the user `phonecam` and a password that stays the same between runs.
-2. On the laptop, which must be on the same Wi-Fi, go to Settings → Bluetooth & devices → Cameras → Search for cameras, pick **PhoneCam** and enter that user and password.
-3. Choose the PhoneCam camera in your meeting app.
+1. Open Picaphone on the phone and tap **Network camera (Windows)**. The screen shows the phone's address, the user `phonecam` and a password that stays the same between runs.
+2. On the laptop, which must be on the same Wi-Fi, go to Settings → Bluetooth & devices → Cameras → Search for cameras, pick **Picaphone** and enter that user and password.
+3. Choose the Picaphone camera in your meeting app.
 
 The stream is 1920×1080. On the phone, volume + turns the picture in 90° steps and volume − mirrors it. For everything else, open `http://<phone address>:8000/` in a browser and log in with the same user and password. That page controls the lens, zoom, focus, exposure, white balance, torch, stabilization and picture adjustments, and the phone remembers the settings.
 
-Windows sends the video over TCP. The phone turns down UDP on purpose, because Windows' firewall usually drops it. To see what a client asks for, run `adb logcat -s PhoneCamNet`.
+Windows sends the video over TCP. The phone turns down UDP on purpose, because Windows' firewall usually drops it. To see what a client asks for, run `adb logcat -s PicaphoneNet`.
 
 ## Alternative: OBS Browser Source (Zoom, Meet, Teams, Discord…)
 
@@ -131,7 +131,7 @@ Recordings use a separate data connection with `serialization: 'raw'`. It carrie
 
 The desktop app in `desktop/` finds phones that are in network camera mode on the same Wi-Fi, so you don't have to type addresses. For each phone it shows the battery, temperature, Wi-Fi signal and stream rate, and all of the camera controls, with a live preview you can click to choose where the camera focuses. It also records a phone to an MP4 file and keeps a library of the recordings, where you can play, rename, delete or find them. Everything it needs, ffmpeg included, comes inside the app, so there is nothing else to install.
 
-The first time you open a phone, the app asks for the password shown on the phone's screen and then remembers it, encrypted by the system's keychain. Recordings go to a PhoneCam folder in your Videos (Movies on a Mac), and you can choose another folder. While a recording runs, the file is written in a form that survives a crash, and it is turned into a normal MP4 when you stop it.
+The first time you open a phone, the app asks for the password shown on the phone's screen and then remembers it, encrypted by the system's keychain. Recordings go to a Picaphone folder in your Videos (Movies on a Mac), and you can choose another folder. While a recording runs, the file is written in a form that survives a crash, and it is turned into a normal MP4 when you stop it.
 
 To run it from the source:
 

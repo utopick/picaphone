@@ -1,5 +1,5 @@
 {
-  "name": "phonecam",
+  "name": "picaphone",
   "version": "1.0.0",
   "description": "Phone-as-camera PWAs over WebRTC",
   "main": "index.js",

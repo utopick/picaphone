@@ -32,7 +32,7 @@ import android.util.Range
 import android.view.Surface
 import org.json.JSONObject
 import org.webrtc.EglBase
-import org.webrtc.phoneCamDrawer
+import org.webrtc.picaphoneDrawer
 import org.webrtc.SurfaceTextureHelper
 import org.webrtc.TextureBufferImpl
 import org.webrtc.ThreadUtils
@@ -84,7 +84,7 @@ object NetCam {
     private var glOut: EglBase? = null
     private var camSurface: Surface? = null
     private val frameDrawer = VideoFrameDrawer()
-    private val rectDrawer = phoneCamDrawer { Controls.picture() }
+    private val rectDrawer = picaphoneDrawer { Controls.picture() }
     @Volatile private var sensorDeg = 90
     lateinit var app: Context; private set
     private var camHandler: Handler? = null
@@ -490,7 +490,7 @@ object NetCam {
                 Log.i(TAG, "RTSP ${r.method} ${r.uri} from ${sock.inetAddress.hostAddress}")
                 val cseq = r.headers["cseq"] ?: "0"
                 fun reply(code: String, extra: String = "", body: String = "") {
-                    val head = "RTSP/1.0 $code\r\nCSeq: $cseq\r\nServer: PhoneCam\r\n$extra" +
+                    val head = "RTSP/1.0 $code\r\nCSeq: $cseq\r\nServer: Picaphone\r\n$extra" +
                         (if (body.isNotEmpty()) "Content-Length: ${body.toByteArray().size}\r\n" else "") + "\r\n"
                     client.writeRaw((head + body).toByteArray())
                 }
@@ -555,7 +555,7 @@ object NetCam {
         val p = pps ?: return null
         val b64 = { a: ByteArray -> Base64.encodeToString(a, Base64.NO_WRAP) }
         val profile = "%02X%02X%02X".format(s[1], s[2], s[3])
-        return "v=0\r\no=- 0 0 IN IP4 ${local.hostAddress}\r\ns=PhoneCam\r\nc=IN IP4 0.0.0.0\r\nt=0 0\r\na=control:*\r\n" +
+        return "v=0\r\no=- 0 0 IN IP4 ${local.hostAddress}\r\ns=Picaphone\r\nc=IN IP4 0.0.0.0\r\nt=0 0\r\na=control:*\r\n" +
             "m=video 0 RTP/AVP 96\r\na=rtpmap:96 H264/90000\r\n" +
             "a=fmtp:96 packetization-mode=1;profile-level-id=$profile;sprop-parameter-sets=${b64(s)},${b64(p)}\r\n" +
             "a=framerate:$FPS\r\na=control:track1\r\n"

@@ -1,6 +1,6 @@
 // The camera control panel, shared by the phone's own control page (android/app/src/main/assets/control.html,
 // served by the phone) and the desktop app (desktop/renderer). A plain script, not a module, so it also runs from
-// file:// pages. It defines window.PhoneCamControls.mount(root, api), where api has:
+// file:// pages. It defines window.PicaphoneControls.mount(root, api), where api has:
 //   state() and set(changes), each resolving to { caps, cfg }
 //   status(), resolving to { health, reading }
 //   snapshot(), resolving to an image URL of what the camera is sending
@@ -257,5 +257,5 @@
     return { destroy() { alive = false; } };
   }
 
-  window.PhoneCamControls = { mount, healthItems };
+  window.PicaphoneControls = { mount, healthItems };
 })();

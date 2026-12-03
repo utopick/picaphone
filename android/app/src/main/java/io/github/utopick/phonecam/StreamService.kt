@@ -31,7 +31,7 @@ class StreamService : Service() {
         )
         val n = Notification.Builder(this, "stream")
             .setSmallIcon(android.R.drawable.ic_menu_camera)
-            .setContentTitle("PhoneCam is streaming")
+            .setContentTitle("Picaphone is streaming")
             .setContentIntent(open)
             .setOngoing(true)
             .addAction(Notification.Action.Builder(null, "Stop", stop).build())

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""PhoneCam Bridge – turn the PhoneCam phone stream into a system webcam.
+"""Picaphone Bridge – turn the Picaphone phone stream into a system webcam.
 
 Runs on the PC (Windows / macOS / Linux). It registers with the PeerJS
 signaling server under the pairing code, answers the phone's WebRTC call
@@ -10,7 +10,7 @@ via pyvirtualcam:
   * Windows – OBS Virtual Camera driver or Unity Capture
   * macOS   – OBS Virtual Camera (OBS 30+ installed; OBS does not need to run)
 
-Usage:  python phonecam_bridge.py [--code ABC123] [--app-url https://.../camera/]
+Usage:  python picaphone_bridge.py [--code ABC123] [--app-url https://.../camera/]
 """
 
 from __future__ import annotations
@@ -174,7 +174,7 @@ def output_loop(hub: FrameHub, args, stop: threading.Event):
 
 VCAM_HELP = {
     "linux": "Linux: install v4l2loopback and load it, e.g.\n"
-             "  sudo modprobe v4l2loopback devices=1 exclusive_caps=1 card_label=PhoneCam",
+             "  sudo modprobe v4l2loopback devices=1 exclusive_caps=1 card_label=Picaphone",
     "win32": "Windows: install OBS Studio (provides the 'OBS Virtual Camera' driver) or Unity Capture\n"
              "  (https://github.com/schellingb/UnityCapture), then rerun (optionally --backend unitycapture).",
     "darwi": "macOS: install OBS Studio 30+, open it once and click 'Start Virtual Camera' to approve\n"
@@ -419,7 +419,7 @@ def keyboard(loop: asyncio.AbstractEventLoop, bridge: Bridge, stop: threading.Ev
 
 def print_pairing(args):
     print("\n" + "=" * 60)
-    print(f"  PhoneCam pairing code:  {args.code}")
+    print(f"  Picaphone pairing code:  {args.code}")
     if args.app_url:
         link = f"{args.app_url.rstrip('/')}/?code={args.code}"
         if (args.host, args.port) != ("0.peerjs.com", 443):
@@ -434,16 +434,16 @@ def print_pairing(args):
         except ImportError:
             pass
     else:
-        print("  Open the PhoneCam camera app on your phone and enter the code.")
+        print("  Open the Picaphone camera app on your phone and enter the code.")
     print("=" * 60 + "\n")
 
 
 def parse_args(argv=None):
-    ap = argparse.ArgumentParser(description="Use the PhoneCam phone stream as a system webcam.")
+    ap = argparse.ArgumentParser(description="Use the Picaphone phone stream as a system webcam.")
     ap.add_argument("--code", help="pairing code (default: remembered in ~/.phonecam/code)")
     ap.add_argument("--new-code", action="store_true", help="generate and remember a new pairing code")
     ap.add_argument("--app-url", default=os.environ.get("PHONECAM_APP_URL"),
-                    help="URL of the camera PWA (e.g. https://you.github.io/phonecam/camera/) – prints a QR code")
+                    help="URL of the camera PWA (e.g. https://you.github.io/picaphone/camera/) – prints a QR code")
     ap.add_argument("--resolution", default="1080", choices=["720", "1080", "1440", "2160"],
                     help="virtual camera size and the size requested from the phone (default 1080)")
     ap.add_argument("--fps", type=int, default=30, choices=[15, 24, 30, 60])

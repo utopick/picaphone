@@ -41,7 +41,7 @@ function batteryIcon(pct) {
 function renderPhones() {
   const list = $('phones');
   if (!phones.length) {
-    list.replaceChildren(el('div', { className: 'empty', textContent: 'No phones yet. On the phone, open PhoneCam and tap "Start network camera"; it appears here within a few seconds if both are on the same Wi-Fi.' }));
+    list.replaceChildren(el('div', { className: 'empty', textContent: 'No phones yet. On the phone, open Picaphone and tap "Start network camera"; it appears here within a few seconds if both are on the same Wi-Fi.' }));
     return;
   }
   list.replaceChildren(...phones.map((p) => {
@@ -115,14 +115,14 @@ function showPhone(p) {
 
   if (!p.online) {
     return $('main').replaceChildren(top, el('div', { className: 'notice' }, el('h3', { textContent: 'This phone is offline' }),
-      el('p', { textContent: 'Open PhoneCam on the phone and tap "Start network camera". Make sure the phone and this computer are on the same Wi-Fi.' })));
+      el('p', { textContent: 'Open Picaphone on the phone and tap "Start network camera". Make sure the phone and this computer are on the same Wi-Fi.' })));
   }
   if (!p.hasPassword) return $('main').replaceChildren(top, passwordForm(p));
 
   const box = el('div');
   $('main').replaceChildren(top, box);
   const json = (r) => JSON.parse(r.data);
-  panel = PhoneCamControls.mount(box, {
+  panel = PicaphoneControls.mount(box, {
     state: () => pc.api(p.id, 'GET', '/api/state').then(json),
     set: (changes) => pc.api(p.id, 'POST', '/api/set', changes).then(json),
     status: () => pc.api(p.id, 'GET', '/api/status').then(json),

@@ -1,4 +1,4 @@
-// Finding PhoneCam phones on the network and talking to them.
+// Finding Picaphone phones on the network and talking to them.
 // Phones in network camera mode answer ONVIF WS-Discovery probes and serve their control API on port 8000,
 // behind HTTP Digest sign-in (user "phonecam", the password shown on the phone).
 const dgram = require('dgram');
@@ -8,7 +8,7 @@ const crypto = require('crypto');
 const USER = 'phonecam';
 const md5 = (s) => crypto.createHash('md5').update(s).digest('hex');
 
-/** Probe the network for ONVIF cameras for [ms] and return the PhoneCam ones: [{ id, host, port, model }]. */
+/** Probe the network for ONVIF cameras for [ms] and return the Picaphone ones: [{ id, host, port, model }]. */
 function discover(ms = 2000) {
   return new Promise((resolve) => {
     const found = new Map();
@@ -21,7 +21,7 @@ function discover(ms = 2000) {
       const xml = msg.toString();
       const tag = (name) => (xml.match(new RegExp(`<(?:\\w+:)?${name}[^>]*>([^<]*)<`)) || [])[1] || '';
       const scopes = tag('Scopes');
-      if (!/\/name\/PhoneCam\b/.test(scopes)) return; // some other camera
+      if (!/\/name\/(Picaphone|PhoneCam)\b/.test(scopes)) return; // some other camera (PhoneCam is the old name)
       try {
         const url = new URL(tag('XAddrs').trim().split(/\s+/)[0]);
         const id = tag('Address').replace(/^urn:uuid:/, '') || url.hostname;

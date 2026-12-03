@@ -165,7 +165,7 @@ $('snap').onclick = () => {
   c.toBlob((b) => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(b);
-    a.download = `phonecam-${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
+    a.download = `picaphone-${new Date().toISOString().replace(/[:.]/g, '-')}.png`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   }, 'image/png');

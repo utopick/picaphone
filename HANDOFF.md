@@ -1,4 +1,4 @@
-# PhoneCam – handoff notes
+# Picaphone – handoff notes
 
 ## State
 Everything is committed (see `git log`). Nothing is deployed yet.
@@ -36,7 +36,7 @@ Goal: a drop-in replacement for `public/camera/` that speaks the protocol in REA
   - Connect to `wss://0.peerjs.com/peerjs?key=peerjs&id=<random>&token=<random>&version=1.5.5`.
   - Send HEARTBEAT every 5 s.
   - Send an OFFER (`payload.type` = `media`/`data`) to `phonecam-v1-<CODE>`. Trickle CANDIDATEs.
-  - `bridge/phonecam_bridge.py` is a working reference for the message shapes (it's the answering side).
+  - `bridge/picaphone_bridge.py` is a working reference for the message shapes (it's the answering side).
 - **WebRTC:** `io.getstream:stream-webrtc-android` (or libwebrtc), with a Camera2 capturer.
   - Control data channel: label `control`, JSON text.
   - Recording channel: serialization `raw`.
