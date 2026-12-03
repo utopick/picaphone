@@ -32,7 +32,8 @@ This manual is for whoever builds, changes or fixes Picaphone. It says what each
 | `docs/` | This manual, the guide, and the diagrams in `docs/diagrams/` |
 | `img/` | The pictures in the README and the guide |
 | `.github/workflows/` | `pages.yml` publishes `public/`, `desktop.yml` builds the desktop app on three systems, `bridge.yml` builds the bridge for a `v*` tag |
-| `HANDOFF.md` | Older notes from before the Android app existed, kept for the protocol details |
+| `HANDOVER.md` | Where the project stands, what is untested, lessons learned, and the WebRTC protocol for a new sender |
+| `todo.md` | What comes next, and a wish list for amateur podcasters and streamers |
 
 ## 2. How the parts fit
 
