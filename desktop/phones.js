@@ -63,7 +63,8 @@ function once(phone, method, path, body) {
     const headers = {};
     const auth = authHeader(phone.host, method, path, phone.password || '');
     if (auth) headers.Authorization = auth;
-    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    // With a length the body goes in one piece: the phone's small server doesn't read chunked bodies.
+    if (body !== undefined) Object.assign(headers, { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) });
     const req = http.request({ host: phone.host, port: phone.port || 8000, method, path, headers, timeout: 5000 }, (res) => {
       const chunks = [];
       res.on('data', (c) => chunks.push(c));
