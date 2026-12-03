@@ -1,0 +1,15 @@
+// The only doors from the window to the computer: everything goes through main.js's handlers.
+const { contextBridge, ipcRenderer } = require('electron');
+
+const call = (name) => (...args) => ipcRenderer.invoke(name, ...args);
+contextBridge.exposeInMainWorld('pc', {
+  phones: { list: call('phones:list'), scan: call('phones:scan'), add: call('phones:add'), password: call('phones:password'),
+    rename: call('phones:rename'), forget: call('phones:forget') },
+  api: call('api'),
+  record: { start: call('record:start'), stop: call('record:stop'), status: call('record:status') },
+  library: { list: call('library:list'), folder: call('library:folder'), open: call('library:open'), choose: call('library:choose'),
+    reveal: call('library:reveal'), trash: call('library:trash'), rename: call('library:rename') },
+  copy: call('copy'),
+  rtsp: call('rtsp'),
+  on: (event, cb) => ipcRenderer.on(event, (_e, data) => cb(data)),
+});

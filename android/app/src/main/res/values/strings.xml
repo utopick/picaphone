@@ -1,0 +1,4 @@
+<resources>
+    <!-- The one place the app's visible name lives. -->
+    <string name="app_name">PhoneCam</string>
+</resources>

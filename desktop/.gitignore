@@ -1,0 +1,4 @@
+node_modules/
+dist/
+# Copied from ../shared by "npm run sync".
+shared/

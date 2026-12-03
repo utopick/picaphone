@@ -7,6 +7,16 @@ import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraDevice
 import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CaptureRequest
+import android.hardware.camera2.CaptureResult
+import android.hardware.camera2.TotalCaptureResult
+import android.graphics.Bitmap
+import android.opengl.GLES20
+import android.os.SystemClock
+import java.io.ByteArrayOutputStream
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
@@ -97,11 +107,11 @@ object NetCam {
         Controls.load(ctx)
         val prefs = ctx.getSharedPreferences("phonecam", Context.MODE_PRIVATE)
         // Kept across runs so Windows remembers the camera and its password.
-        password = prefs.getString("netpass", null) ?: (100000 + SecureRandom().nextInt(900000)).toString()
-            .also { prefs.edit().putString("netpass", it).apply() }
+        password = password(ctx)
         uuid = prefs.getString("netuuid", null) ?: java.util.UUID.randomUUID().toString()
             .also { prefs.edit().putString("netuuid", it).apply() }
         running = true
+        startedAt = SystemClock.elapsedRealtime()
         try {
             startEncoder()
             startGl()
@@ -122,22 +132,86 @@ object NetCam {
         describe()
     }
 
-    private fun describe() {
-        val ip = localIp()?.hostAddress ?: "(no Wi-Fi)"
-        setStatus(
-            "Network camera on at $ip\n" +
-                "On the Windows 11 laptop (same Wi-Fi): Settings → Bluetooth & devices → Cameras → Search for cameras, pick PhoneCam.\n" +
-                "User: $USER   Password: $password\n" +
-                "Camera controls: http://$ip:${Onvif.HTTP_PORT}/ (same user and password)\n" +
-                "Volume + rotates (${Controls.rotation}°), volume − mirrors (${if (Controls.mirror) "on" else "off"})"
-        )
+    private fun describe() = setStatus("Network camera on at ${localIp()?.hostAddress ?: "(no Wi-Fi)"}")
+
+    /** The sign-in password, kept across runs so Windows remembers it; [renew] makes a new one. */
+    fun password(ctx: Context, renew: Boolean = false): String {
+        val prefs = ctx.getSharedPreferences("phonecam", Context.MODE_PRIVATE)
+        return prefs.getString("netpass", null)?.takeUnless { renew }
+            ?: (100000 + SecureRandom().nextInt(900000)).toString().also { prefs.edit().putString("netpass", it).apply() }
     }
+
+    // Encoder output over the last second, and when the camera started, for Health.
+    @Volatile var outFps = 0.0; private set
+    @Volatile var outKbps = 0.0; private set
+    @Volatile var startedAt = 0L; private set
+    private var winStart = 0L
+    private var winFrames = 0
+    private var winBytes = 0L
+
+    /** What the camera is actually doing (ISO, shutter, focus…), from its capture results; refreshed a few times a second. */
+    @Volatile var reading = JSONObject(); private set
+    private val AF_STATE = listOf("inactive", "scanning", "focused", "scanning", "locked", "failed", "unfocused")
+    private val AE_STATE = listOf("inactive", "searching", "converged", "locked", "needs flash", "precapture")
+    private val AWB_STATE = listOf("inactive", "searching", "converged", "locked")
+    private val results = object : CameraCaptureSession.CaptureCallback() {
+        private var n = 0
+        override fun onCaptureCompleted(s: CameraCaptureSession, req: CaptureRequest, r: TotalCaptureResult) {
+            // Manual white balance reuses the colour matrix auto white balance last chose for this light.
+            if (Controls.cfg.optString("awb") != "manual") r.get(CaptureResult.COLOR_CORRECTION_TRANSFORM)?.let { Controls.lastTransform = it }
+            if (n++ % 10 != 0) return
+            reading = JSONObject().apply {
+                r.get(CaptureResult.SENSOR_SENSITIVITY)?.let { put("iso", it) }
+                r.get(CaptureResult.SENSOR_EXPOSURE_TIME)?.let { put("shutter", it) }
+                r.get(CaptureResult.SENSOR_FRAME_DURATION)?.let { put("frame", it) }
+                r.get(CaptureResult.LENS_FOCUS_DISTANCE)?.let { put("focus", it.toDouble()) }
+                r.get(CaptureResult.LENS_APERTURE)?.let { put("aperture", it.toDouble()) }
+                r.get(CaptureResult.LENS_FOCAL_LENGTH)?.let { put("focal", it.toDouble()) }
+                if (Build.VERSION.SDK_INT >= 30) r.get(CaptureResult.CONTROL_ZOOM_RATIO)?.let { put("zoom", it.toDouble()) }
+                r.get(CaptureResult.CONTROL_AF_STATE)?.let { put("af", AF_STATE.getOrElse(it) { "$it" }) }
+                r.get(CaptureResult.CONTROL_AE_STATE)?.let { put("ae", AE_STATE.getOrElse(it) { "$it" }) }
+                r.get(CaptureResult.CONTROL_AWB_STATE)?.let { put("awb", AWB_STATE.getOrElse(it) { "$it" }) }
+                r.get(CaptureResult.COLOR_CORRECTION_GAINS)?.let {
+                    put("gains", org.json.JSONArray(listOf(it.red, it.greenEven, it.blue).map { g -> Math.round(g * 100) / 100.0 }))
+                }
+            }
+        }
+    }
+
+    // A snapshot request waiting for the GL thread to read the next finished frame.
+    private class Snap { val done = CountDownLatch(1); var pixels: ByteBuffer? = null }
+    @Volatile private var snap: Snap? = null
+
+    /** A JPEG of the picture being sent (with every setting applied), [width] pixels wide. */
+    fun snapshot(width: Int): ByteArray? {
+        if (!running) return null
+        val s = Snap()
+        snap = s
+        if (!s.done.await(2, TimeUnit.SECONDS)) return null
+        val full = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
+        full.copyPixelsFromBuffer(s.pixels!!.rewind())
+        val w = width.coerceIn(160, WIDTH)
+        // GL hands rows over bottom first, so the scale also flips the picture upright.
+        val m = android.graphics.Matrix().apply { postScale(w.toFloat() / WIDTH, -w.toFloat() / WIDTH) }
+        val small = Bitmap.createBitmap(full, 0, 0, WIDTH, HEIGHT, m, true)
+        full.recycle()
+        return ByteArrayOutputStream().also { small.compress(Bitmap.CompressFormat.JPEG, 82, it); small.recycle() }.toByteArray()
+    }
+
+    /** How many RTSP players are watching. */
+    val viewers get() = clients.size
+
+    /** The app's on-screen preview, fed the turned picture (before the GPU picture settings). */
+    @Volatile var preview: org.webrtc.VideoSink? = null
 
     fun toggleRotate() = applySettings(JSONObject().put("rotation", (Controls.rotation + 90) % 360))
     fun toggleMirror() = applySettings(JSONObject().put("mirror", !Controls.mirror))
 
     /** Apply setting changes from the control page or the volume keys to the running camera. */
     fun applySettings(changes: JSONObject) {
+        // "focusNow" is an action, not a setting to remember.
+        val focusNow = changes.optBoolean("focusNow")
+        changes.remove("focusNow")
         val before = Controls.cfg
         Controls.update(changes)
         if (!running) return
@@ -148,7 +222,7 @@ object NetCam {
             if (id != cameraId) {
                 runCatching { camera?.close() }; camera = null; session = null
                 openCamera(id)
-            } else applyCamera()
+            } else applyCamera(focusNow)
         }
         if (before.optDouble("bitrate") != Controls.cfg.optDouble("bitrate")) runCatching {
             encoder?.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, Controls.bitrate) })
@@ -159,14 +233,20 @@ object NetCam {
     fun caps(): JSONObject = Controls.caps(app.getSystemService(CameraManager::class.java), cameraId.ifEmpty { Controls.cameraId(app.getSystemService(CameraManager::class.java)) })
 
     // Runs on the camera thread.
-    private fun applyCamera() {
+    private fun applyCamera(focusNow: Boolean = false) {
         val dev = camera ?: return
         val s = session ?: return
         val surface = camSurface ?: return
         val ch = app.getSystemService(CameraManager::class.java).getCameraCharacteristics(cameraId)
         val req = dev.createCaptureRequest(CameraDevice.TEMPLATE_RECORD).apply { addTarget(surface) }
         runCatching { Controls.apply(req, ch) }.onFailure { Log.w(TAG, "settings", it) }
-        runCatching { s.setRepeatingRequest(req.build(), null, camHandler) }.onFailure { Log.e(TAG, "repeat", it) }
+        runCatching { s.setRepeatingRequest(req.build(), results, camHandler) }.onFailure { Log.e(TAG, "repeat", it) }
+        if (focusNow) runCatching {
+            req.set(CaptureRequest.CONTROL_AF_TRIGGER, CaptureRequest.CONTROL_AF_TRIGGER_CANCEL)
+            s.capture(req.build(), null, camHandler)
+            req.set(CaptureRequest.CONTROL_AF_TRIGGER, CaptureRequest.CONTROL_AF_TRIGGER_START)
+            s.capture(req.build(), null, camHandler)
+        }.onFailure { Log.w(TAG, "focus now", it) }
     }
 
     private fun startGl() {
@@ -201,9 +281,24 @@ object NetCam {
             b.cropAndScale((b.width - cw) / 2, 0, cw, b.height, cw, b.height).also { b.release() }
         } else b
         val turned = VideoFrame(src, rotation, frame.timestampNs)
+        // Framing crops into the output picture (GL texture space, so y points up, hence -panY); then the mirror.
         val m = android.graphics.Matrix()
+        val fz = Controls.frameZoom
+        if (fz > 1f) {
+            val k = 0.5f - 0.5f / fz
+            m.postScale(1f / fz, 1f / fz, 0.5f, 0.5f)
+            m.postTranslate(Controls.panX * k, -Controls.panY * k)
+        }
         if (Controls.mirror) m.postScale(-1f, 1f, 0.5f, 0.5f)
         frameDrawer.drawFrame(turned, rectDrawer, m, 0, 0, WIDTH, HEIGHT)
+        snap?.let { s ->
+            snap = null
+            val px = ByteBuffer.allocateDirect(WIDTH * HEIGHT * 4).order(ByteOrder.nativeOrder())
+            GLES20.glReadPixels(0, 0, WIDTH, HEIGHT, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, px)
+            s.pixels = px
+            s.done.countDown()
+        }
+        preview?.onFrame(turned)
         turned.release()
         out.swapBuffers(frame.timestampNs)
     }
@@ -232,6 +327,7 @@ object NetCam {
         session = null; cameraId = ""
         camThread?.quitSafely(); camThread = null; camHandler = null
         sps = null; pps = null
+        outFps = 0.0; outKbps = 0.0; reading = JSONObject()
         setStatus("Stopped")
     }
 
@@ -276,6 +372,14 @@ object NetCam {
                 if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
                     val ts = (info.presentationTimeUs * 90 / 1000).toInt()
                     lastTs = ts
+                    winFrames++
+                    winBytes += data.size
+                    val now = SystemClock.elapsedRealtime()
+                    if (now - winStart >= 1000) {
+                        outFps = winFrames * 1000.0 / (now - winStart)
+                        outKbps = winBytes * 8.0 / (now - winStart)
+                        winStart = now; winFrames = 0; winBytes = 0
+                    }
                     for (c in clients) c.sendFrame(nals, ts)
                 }
             }

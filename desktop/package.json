@@ -1,0 +1,30 @@
+{
+  "name": "phonecam-desktop",
+  "productName": "PhoneCam",
+  "version": "0.1.0",
+  "description": "Find, control and record PhoneCam phones on your network.",
+  "main": "main.js",
+  "license": "MIT",
+  "scripts": {
+    "sync": "node -e \"require('fs').cpSync('../shared', 'shared', { recursive: true })\"",
+    "start": "npm run sync && electron .",
+    "dist": "npm run sync && electron-builder --publish never"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.3.0"
+  },
+  "devDependencies": {
+    "electron": "^45.6.1",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "io.github.utopick.phonecam.desktop",
+    "productName": "PhoneCam",
+    "files": ["main.js", "preload.js", "phones.js", "recorder.js", "renderer/**", "shared/**"],
+    "asarUnpack": ["node_modules/ffmpeg-static/**"],
+    "mac": { "target": ["dmg", "zip"], "category": "public.app-category.video" },
+    "win": { "target": ["nsis", "portable"] },
+    "nsis": { "oneClick": true, "perMachine": false },
+    "linux": { "target": ["AppImage"], "category": "Video" }
+  }
+}

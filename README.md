@@ -126,3 +126,18 @@ Phone → host:
 Capability and setting names and units follow the W3C Media Capture spec (`exposureTime` is in 100 µs units).
 
 Recordings use a separate data connection with `serialization: 'raw'`. It carries a `{"type":"begin","mime":…}` string, then binary chunks, then `{"type":"end"}`.
+
+## The desktop app (Windows, macOS and Linux)
+
+The desktop app in `desktop/` finds phones that are in network camera mode on the same Wi-Fi, so you don't have to type addresses. For each phone it shows the battery, temperature, Wi-Fi signal and stream rate, and all of the camera controls, with a live preview you can click to choose where the camera focuses. It also records a phone to an MP4 file and keeps a library of the recordings, where you can play, rename, delete or find them. Everything it needs, ffmpeg included, comes inside the app, so there is nothing else to install.
+
+The first time you open a phone, the app asks for the password shown on the phone's screen and then remembers it, encrypted by the system's keychain. Recordings go to a PhoneCam folder in your Videos (Movies on a Mac), and you can choose another folder. While a recording runs, the file is written in a form that survives a crash, and it is turned into a normal MP4 when you stop it.
+
+To run it from the source:
+
+1. Install Node.js 22 or newer.
+2. In `desktop/`, run `npm install` and then `npm start`.
+
+To build the installers, run `npm run dist` in `desktop/` on each system, or let the "Desktop app" GitHub workflow build all three. On Windows that gives an installer that needs no administrator rights, plus a portable .exe. On a Mac it gives a .dmg, and on Linux an AppImage. The builds aren't code-signed yet, so Windows SmartScreen and macOS Gatekeeper warn the first time you open them. On a Mac, right-click the app and choose Open.
+
+The camera control panel is one file, `shared/controls-ui.js`, used both by the desktop app and by the page the phone serves at `http://<phone address>:8000/`.

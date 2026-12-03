@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy"
+  content="default-src 'self'; img-src 'self' blob: file: data:; media-src file:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+<title>PhoneCam</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside>
+  <header><img src="logo.svg" alt=""><span>PhoneCam</span></header>
+  <div class="label">Phones <button id="scan" class="icon" title="Search the network again">↻</button></div>
+  <div id="phones"></div>
+  <button id="add" class="ghost">Add a phone by address…</button>
+  <div class="spacer"></div>
+  <button id="library" class="nav">Recordings</button>
+</aside>
+<main id="main"></main>
+<div id="toasts"></div>
+
+<dialog id="ask">
+  <form method="dialog">
+    <h3 id="askTitle"></h3>
+    <p id="askText"></p>
+    <div id="askFields"></div>
+    <menu><button value="cancel" formnovalidate>Cancel</button><button value="ok" class="primary">OK</button></menu>
+  </form>
+</dialog>
+<dialog id="player"><video controls></video><menu><button id="closePlayer">Close</button></menu></dialog>
+
+<script src="../shared/controls-ui.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
