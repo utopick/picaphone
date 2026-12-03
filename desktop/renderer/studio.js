@@ -1,15 +1,16 @@
-// The studio: every phone as a live tile, one of them big with its camera buttons, and the program (what is on air)
-// mixed on a canvas with transitions. The program goes out to OBS through main.js and can be recorded.
-// A plain script loaded before app.js; it uses app.js's el(), toast(), fmtTime(), show() and phones at call time.
+// The studio: every source as a live tile (phones, webcams, stream links and video playlists), one of them big with
+// its buttons, and the program (what is on air) mixed on a canvas with transitions. The program goes out to OBS
+// through main.js and can be recorded, with the sound mixer's mix (audio.js).
+// A plain script loaded before app.js; it uses app.js's el(), toast(), fmtTime(), show(), renderPhones() and phones at call time.
 window.Studio = (() => {
   const byId = (id) => document.getElementById(id);
   const W = 1920, H = 1080, FPS = 30;
-  const sources = new Map(); // key → { key, kind: 'net'|'rtc', id, name, video, ... }
+  const sources = new Map(); // key → { key, kind: 'net'|'rtc'|'cam'|'url'|'files', id, name, video, ... }
   let focusKey = null;       // the source shown big (null: the grid)
   let selKey = null;         // the source Take puts on air
   const air = { key: null, from: null, t0: 0, dur: 600, type: 'fade' };
   let black = 0, blackTo = 0, zoom = 1, zoomTo = 1, watchers = 0;
-  let root = null, bigRect = null, transition = 'fade', duration = 600;
+  let root = null, bigRect = null, transition = 'fade', duration = 600, showMixer = false;
 
   const program = Object.assign(document.createElement('canvas'), { width: W, height: H });
   const pctx = program.getContext('2d');
@@ -18,9 +19,10 @@ window.Studio = (() => {
   shelf.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;overflow:hidden;pointer-events:none';
   document.addEventListener('DOMContentLoaded', () => document.body.append(shelf));
 
-  // ---------- network camera phones: RTSP rewrapped as fragmented MP4 by main.js, played through MediaSource ----------
+  // ---------- streams through ffmpeg (phones in network camera mode, stream links), played through MediaSource ----------
 
-  function netVideo(id) {
+  /** A <video> fed with fragmented MP4 chunks. [onAudio] is called once if the stream has sound. */
+  function mseVideo(onAudio) {
     const video = Object.assign(document.createElement('video'), { muted: true, autoplay: true, playsInline: true });
     const ms = new MediaSource();
     video.src = URL.createObjectURL(ms);
@@ -48,11 +50,14 @@ window.Studio = (() => {
           if (ms.readyState !== 'open') return;
           let i = -1;
           do i = indexOf(head, [0x61, 0x76, 0x63, 0x43], i + 1); while (i >= 0 && head[i + 4] !== 1);
-          if ((i < 0 || head.length < i + 8) && head.length < 1e6) return; // wait for the rest of the init segment
+          // "mvex" closes the init segment, after every track, so by then we know whether there is sound.
+          if ((i < 0 || head.length < i + 8 || indexOf(head, [0x6d, 0x76, 0x65, 0x78]) < 0) && head.length < 1e6) return;
           const hex = i >= 0 && head.length >= i + 8 ? [...head.slice(i + 5, i + 8)].map((n) => n.toString(16).padStart(2, '0')).join('') : '640033';
-          try { sb = ms.addSourceBuffer(`video/mp4; codecs="avc1.${hex}"`); } catch {
-            try { sb = ms.addSourceBuffer('video/mp4; codecs="avc1.640033"'); } catch (e) { console.warn('live picture:', e.message); head = new Uint8Array(0); dead = true; return; }
+          const sound = indexOf(head, [0x6d, 0x70, 0x34, 0x61]) >= 0 ? ', mp4a.40.2' : ''; // "mp4a": AAC
+          try { sb = ms.addSourceBuffer(`video/mp4; codecs="avc1.${hex}${sound}"`); } catch {
+            try { sb = ms.addSourceBuffer(`video/mp4; codecs="avc1.640033${sound}"`); } catch (e) { console.warn('live picture:', e.message); head = new Uint8Array(0); dead = true; return; }
           }
+          if (sound) onAudio?.();
           sb.addEventListener('updateend', pump);
           queue.push(head); head = null;
         } else queue.push(chunk);
@@ -66,14 +71,23 @@ window.Studio = (() => {
     return -1;
   }
 
-  pc.on('live:data', ({ id, gen, chunk }) => { const s = sources.get('net:' + id); if (s && s.gen === gen) s.player.feed(chunk); });
-  pc.on('live:end', ({ id, gen }) => {
-    const s = sources.get('net:' + id);
+  pc.on('live:data', ({ key, gen, chunk }) => { const s = sources.get(key); if (s && s.gen === gen) s.player.feed(chunk); });
+  pc.on('live:end', ({ key, gen }) => {
+    const s = sources.get(key);
     if (!s || s.gen !== gen) return;
-    // ffmpeg stopped (the phone dropped or restarted its stream): start over in a moment if the phone is still here.
-    drop(s.key);
-    setTimeout(() => sync(phones), 2000);
+    // ffmpeg stopped (the phone dropped or restarted its stream, or a link went quiet): start over in a moment.
+    if (s.kind === 'net') { drop(key); setTimeout(() => sync(phones), 2000); } else setTimeout(() => sources.get(key) === s && startStream(s), 3000);
   });
+  /** (Re)start ffmpeg for a stream source, with a fresh player. */
+  function startStream(s) {
+    s.player?.close();
+    s.player = mseVideo(() => Mixer.addElement(s.key, s.name, s.player.video));
+    s.video?.remove();
+    s.video = s.player.video;
+    shelf.append(s.video);
+    s.gen = 0;
+    pc.live.start(s.key, s.url).then((gen) => { s.gen = gen; }, (e) => toast(`${s.name}: ${e.message.replace(/^.*Error: /, '')}`, { error: true }));
+  }
 
   /** Keep a source for every online, signed-in network phone. Called by app.js whenever the phone list changes. */
   function sync(list) {
@@ -88,11 +102,9 @@ window.Studio = (() => {
         continue;
       }
       changed = true;
-      const player = netVideo(p.id);
-      shelf.append(player.video);
-      const src = { key, kind: 'net', id: p.id, name: p.name, video: player.video, player, state: null, gen: 0 };
+      const src = { key, kind: 'net', id: p.id, name: p.name, state: null };
       sources.set(key, src);
-      pc.live.start(p.id).then((gen) => { src.gen = gen; }, () => {});
+      startStream(src);
     }
     if (changed) render();
   }
@@ -101,13 +113,16 @@ window.Studio = (() => {
     const s = sources.get(key);
     if (!s) return;
     sources.delete(key);
-    if (s.kind === 'net') { pc.live.stop(s.id); s.player.close(); }
+    if (s.player) { pc.live.stop(key); s.player.close(); }
+    if (s.kind === 'cam') s.stream?.getTracks().forEach((t) => t.stop());
+    if (s.kind === 'files') s.video.pause();
     if (s.take) s.take.stop();
-    s.video.remove();
+    Mixer.remove(key);
+    s.video?.remove();
     if (focusKey === key) focusKey = null;
     if (selKey === key) selKey = null;
     render();
-    if (s.kind === 'rtc') renderPhones();
+    if (s.kind !== 'net') renderPhones();
   }
 
   // ---------- phones paired by QR code ("Stream to a viewer"): WebRTC through the public PeerJS server ----------
@@ -135,6 +150,7 @@ window.Studio = (() => {
         video.play().catch(() => {});
         const n = [...sources.values()].filter((s) => s.kind === 'rtc').length + 1;
         sources.set(key, { key, kind: 'rtc', id: call.peer, name: `Paired phone ${n}`, video, call, stream, info: {}, mirror: false });
+        Mixer.addStream(key, `Paired phone ${n}`, stream);
         byId('pairDialog')?.close();
         render();
         renderPhones();
@@ -190,7 +206,86 @@ window.Studio = (() => {
   }
   if (code) setTimeout(startPeer); // phones paired before reconnect by themselves (after app.js has loaded)
 
-  // ---------- recording in the window: the program, and phones paired by QR code ----------
+  // ---------- other sources: webcams, stream links and video playlists, saved by main.js ----------
+
+  let extras = []; // [{ id, kind: 'cam'|'url'|'files', name, deviceId?, url?, files? }]
+  const saveExtras = () => pc.sources.save(extras);
+
+  async function openExtra(x) {
+    const key = x.kind + ':' + x.id;
+    const s = { key, kind: x.kind, id: x.id, name: x.name, url: x.url, files: x.files, mirror: false, playing: 0 };
+    sources.set(key, s);
+    if (x.kind === 'cam') {
+      try {
+        s.stream = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: x.deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+      } catch (e) { sources.delete(key); toast(`${x.name} is not available: ${e.message}`, { error: true }); return; }
+      s.video = Object.assign(document.createElement('video'), { muted: true, autoplay: true, playsInline: true, srcObject: s.stream });
+      shelf.append(s.video);
+      s.video.play().catch(() => {});
+    } else if (x.kind === 'url') startStream(s);
+    else {
+      // A playlist plays its videos one after the other and starts over at the end.
+      s.video = Object.assign(document.createElement('video'), { autoplay: true, playsInline: true, src: x.files[0].url });
+      s.video.onended = () => { s.playing = (s.playing + 1) % s.files.length; s.video.src = s.files[s.playing].url; s.video.play().catch(() => {}); if (focusKey === key) renderBelt(); };
+      shelf.append(s.video);
+      Mixer.addElement(key, x.name, s.video);
+    }
+    render(); renderPhones();
+  }
+  // After app.js has loaded, since opening a source redraws its sidebar.
+  document.addEventListener('DOMContentLoaded', () => pc.sources.list().then((list) => { extras = list; list.forEach(openExtra); }));
+
+  function addExtra(x) {
+    x.id = Date.now().toString(36);
+    extras.push(x); saveExtras(); openExtra(x);
+  }
+  function removeExtra(key) {
+    extras = extras.filter((x) => x.kind + ':' + x.id !== key); saveExtras(); drop(key);
+  }
+
+  /** The "Add a source" dialog: webcams on this computer, a stream link, or video files. */
+  async function addSource() {
+    let d = byId('sourceDialog');
+    if (!d) { d = el('dialog', { id: 'sourceDialog' }); document.body.append(d); }
+    // Asking once for a camera gives the cameras their names in the list.
+    try { (await navigator.mediaDevices.getUserMedia({ video: true })).getTracks().forEach((t) => t.stop()); } catch { /* no camera, or no permission */ }
+    const cams = (await navigator.mediaDevices.enumerateDevices()).filter((v) => v.kind === 'videoinput');
+    const url = el('input', { placeholder: 'rtsp://…, https://….m3u8, srt://… or any link ffmpeg can open' });
+    d.replaceChildren(
+      el('h3', { textContent: 'Add a source' }),
+      el('p', { textContent: 'Webcams include the ones built into this computer, USB cameras and virtual cameras such as OBS\'s.' }),
+      el('div', { className: 'srclist' }, ...(cams.length ? cams.map((c) => el('button', { textContent: '◉ ' + (c.label || 'Camera'), onclick: () => { d.close(); addExtra({ kind: 'cam', name: c.label || 'Webcam', deviceId: c.deviceId }); } }))
+        : [el('span', { className: 'sub', textContent: 'No webcams found.' })])),
+      el('h4', { textContent: 'A stream link' }),
+      el('form', { className: 'row', onsubmit: (e) => { e.preventDefault(); if (!url.value.trim()) return; d.close(); addExtra({ kind: 'url', name: url.value.trim().replace(/^\w+:\/\/(?:[^@/]*@)?/, '').slice(0, 40), url: url.value.trim() }); } },
+        url, el('button', { className: 'primary', textContent: 'Add' })),
+      el('h4', { textContent: 'Videos' }),
+      el('button', { textContent: 'Choose videos…', onclick: async () => {
+        const files = await pc.chooseFiles('video');
+        if (!files.length) return;
+        d.close();
+        addExtra({ kind: 'files', name: files.length > 1 ? `${files[0].name} +${files.length - 1}` : files[0].name, files });
+      } }),
+      el('menu', {}, el('button', { textContent: 'Cancel', onclick: () => d.close() })));
+    d.showModal();
+  }
+
+  // ---------- capturing a picture ----------
+
+  /** Save the source's current frame, at its full size, to the Pictures gallery. */
+  async function capture(s) {
+    const v = s.video;
+    if (!v?.videoWidth) return toast('There is no picture to capture yet', { error: true });
+    const c = Object.assign(document.createElement('canvas'), { width: v.videoWidth, height: v.videoHeight });
+    const g = c.getContext('2d');
+    if (s.mirror) { g.translate(c.width, 0); g.scale(-1, 1); }
+    g.drawImage(v, 0, 0);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.92));
+    const file = await pc.pictures.save(s.name, await blob.arrayBuffer());
+    toast('Captured ' + file.split(/[\\/]/).pop(), { action: el('button', { textContent: 'Show', onclick: () => pc.pictures.reveal(file) }) });
+  }
+
+  // ---------- recording in the window: the program, and sources that aren't network phones ----------
 
   /** Record a MediaStream to the recordings folder. Returns { stop(), started }. */
   function recordStream(stream, name, onDone) {
@@ -210,7 +305,7 @@ window.Studio = (() => {
   let programTake = null;
   function toggleProgramRec() {
     if (programTake) { programTake.stop(); programTake = null; }
-    else programTake = recordStream(program.captureStream(FPS), 'Program', () => {});
+    else programTake = recordStream(new MediaStream([...program.captureStream(FPS).getVideoTracks(), ...Mixer.stream.getAudioTracks()]), 'Program', () => {});
     renderDock();
   }
 
@@ -313,8 +408,8 @@ window.Studio = (() => {
     if (!list.length) {
       stage.append(el('div', { className: 'notice' },
         el('h1', { textContent: 'Studio' }),
-        el('p', { textContent: 'Every phone you connect shows up here as a live picture. Phones in network camera mode on this Wi-Fi appear by themselves once you sign in to them on the left, and phones using "Stream to a viewer" join by scanning a QR code.' }),
-        el('button', { className: 'primary', textContent: 'Pair a phone by QR code…', onclick: pair })));
+        el('p', { textContent: 'Every phone you connect shows up here as a live picture. Phones in network camera mode on this Wi-Fi appear by themselves once you sign in to them on the left, and phones using "Stream to a viewer" join by scanning a QR code. Webcams, stream links and videos join with Add a source.' }),
+        el('div', { className: 'row' }, el('button', { className: 'primary', textContent: 'Pair a phone by QR code…', onclick: pair }), el('button', { textContent: 'Add a source…', onclick: addSource }))));
     } else if (focused) {
       const big = el('canvas', { className: 'feed big' });
       big.dataset.key = focused.key;
@@ -333,7 +428,9 @@ window.Studio = (() => {
       grid.style.gridTemplateRows = `repeat(${Math.ceil(list.length / n)}, 1fr)`;
       stage.append(grid);
     }
-    root.replaceChildren(stage, el('div', { id: 'dock', className: 'dock' }));
+    const mixer = showMixer ? el('div', { className: 'mixer' }) : null;
+    root.replaceChildren(...[stage, mixer, el('div', { id: 'dock', className: 'dock' })].filter(Boolean));
+    if (mixer) Mixer.mount(mixer);
     if (focused) renderBelt();
     renderDock();
   }
@@ -365,6 +462,7 @@ window.Studio = (() => {
           el('label', { className: 'slider' }, 'Zoom', zm, zmOut)),
         el('div', { className: 'row' },
           el('button', { className: programTake ? 'rec' : '', textContent: programTake ? '■ Stop program recording' : '● Record program', onclick: toggleProgramRec }),
+          el('button', { textContent: showMixer ? 'Hide sound mixer' : 'Sound mixer', onclick: () => { showMixer = !showMixer; render(); } }),
           el('button', { textContent: 'Copy OBS link', title: 'Add it in OBS as a Browser Source (1920×1080), then press Start Virtual Camera',
             onclick: async () => { await pc.copy(await pc.program.url()); toast('Copied. In OBS, add a Browser Source with this link at 1920×1080, then press Start Virtual Camera.'); } }),
           el('span', { className: 'sub', textContent: watchers ? `Sending to ${watchers} ${watchers === 1 ? 'viewer' : 'viewers'}` : 'Not sent anywhere yet' }))));
@@ -411,13 +509,30 @@ window.Studio = (() => {
     const head = [
       btn(onAir ? '●' : '▶', onAir ? 'On air' : 'Put on air', () => take(s.key), onAir),
     ];
+    const snap = btn('◫', 'Capture', () => capture(s));
+    // Anything but a network phone is recorded here from its picture (and its sound, if it has some).
+    const localRec = () => recBtn(s.take ? recLabel(s) : null, () => {
+      if (s.take) { s.take.stop(); s.take = null; } else s.take = recordStream(s.stream || s.video.captureStream(), s.name);
+      renderBelt();
+    });
+    const mirror = btn('⇋', 'Mirror', () => { s.mirror = !s.mirror; renderBelt(); }, s.mirror);
     if (s.kind === 'rtc') {
       const i = s.info || {};
-      belt.replaceChildren(...[...head,
+      belt.replaceChildren(...[...head, snap,
         btn('⇄', 'Flip lens', () => sendTo(s, { type: 'flip' })),
         i.torch ? btn('ϟ', 'Torch', () => sendTo(s, { type: 'torch', on: !i.torchOn }), i.torchOn) : null,
-        btn('⇋', 'Mirror', () => { s.mirror = !s.mirror; renderBelt(); }, s.mirror),
-        recBtn(s.take ? recLabel(s) : null, () => { if (s.take) { s.take.stop(); s.take = null; } else s.take = recordStream(s.stream, s.name); renderBelt(); })].filter(Boolean));
+        mirror, localRec()].filter(Boolean));
+      return;
+    }
+    if (s.kind !== 'net') {
+      const v = s.video;
+      belt.replaceChildren(...[...head, snap, mirror,
+        s.kind === 'files' ? btn(v.paused ? '▶' : '❚❚', v.paused ? 'Play' : 'Pause', () => { v.paused ? v.play() : v.pause(); renderBelt(); }) : null,
+        s.kind === 'files' ? btn('⏮', 'From the start', () => { v.currentTime = 0; }) : null,
+        s.kind === 'files' && s.files.length > 1 ? btn('⏭', `Next (${s.playing + 1}/${s.files.length})`, () => v.onended()) : null,
+        s.kind === 'url' ? btn('↻', 'Reconnect', () => startStream(s)) : null,
+        localRec(),
+        btn('×', 'Remove', () => removeExtra(s.key))].filter(Boolean));
       return;
     }
     if (!s.state) {
@@ -429,7 +544,7 @@ window.Studio = (() => {
     const p = phones.find((x) => x.id === s.id);
     const lens = el('select', { title: 'Lens' }, ...caps.cameras.map((c) => el('option', { value: c.id, textContent: c.label, selected: c.id === cfg.camera })));
     lens.onchange = () => set({ camera: lens.value });
-    belt.replaceChildren(...[...head,
+    belt.replaceChildren(...[...head, snap,
       el('label', { className: 'beltrange' }, 'Lens', lens),
       caps.zoom && caps.zoom.max > caps.zoom.min ? range('Zoom', caps.zoom.min, caps.zoom.max, 0.05, cfg.zoom ?? 1, (v) => (+v).toFixed(1) + '×', (v) => set({ zoom: v }, false)) : null,
       caps.ev ? range('Exposure', caps.ev.min, caps.ev.max, 1, cfg.ev ?? 0, (v) => (v * caps.ev.step >= 0 ? '+' : '') + (v * caps.ev.step).toFixed(1), (v) => set({ ev: v }, false)) : null,
@@ -458,7 +573,7 @@ window.Studio = (() => {
 
   // The belt's record button: its timer ticks in place, without rebuilding the belt.
   function recLabel(s) {
-    const r = s.kind === 'rtc' ? s.take && (Date.now() - s.take.started) / 1000 : phones.find((p) => p.id === s.id)?.recording?.seconds;
+    const r = s.kind !== 'net' ? s.take && (Date.now() - s.take.started) / 1000 : phones.find((p) => p.id === s.id)?.recording?.seconds;
     return r == null ? null : 'Stop ' + fmtTime(r);
   }
   function recBtn(label, onclick) {
@@ -472,8 +587,12 @@ window.Studio = (() => {
     if (b && t) b.lastChild.textContent = t;
   }, 1000);
 
-  /** Phones paired by QR code, for the sidebar. */
-  const paired = () => [...sources.values()].filter((s) => s.kind === 'rtc').map((s) => ({ key: s.key, name: s.name }));
+  /** Sources that aren't network phones, for the sidebar. */
+  const others = () => [...sources.values()].filter((s) => s.kind !== 'net').map((s) => ({ key: s.key, kind: s.kind, name: s.name }));
 
-  return { mount, sync, pair, focus, paired, has: (key) => sources.has(key) };
+  /** The source's <video>, for stop motion. */
+  const video = (key) => sources.get(key)?.video;
+  const list = () => [...sources.values()].map((s) => ({ key: s.key, name: s.name }));
+
+  return { mount, sync, pair, focus, others, addSource, removeExtra, video, list, capture: (key) => sources.get(key) && capture(sources.get(key)), has: (key) => sources.has(key) };
 })();

@@ -14,6 +14,7 @@ There are three pieces. The phone app does the filming. The desktop app runs on 
 - [Adding the phone in Windows 11](#adding-the-phone-in-windows-11)
 - [The desktop app](#the-desktop-app)
 - [The studio](#the-studio)
+- [Stop motion](#stop-motion)
 - [Camera controls](#camera-controls)
 - [Recording and the library](#recording-and-the-library)
 - [The control page in a browser](#the-control-page-in-a-browser)
@@ -104,6 +105,28 @@ Click a picture to see it big. Under it sits a row of buttons for that camera: p
 Along the bottom is the program, which is what goes out. Pick a transition (a cut, a crossfade, a dip to black, a zoom through or a slide) and its length, then press **Take** to put the selected camera on air, or double-click any picture to put it on air at once. **Fade to black** fades the program out and **Fade up** brings it back, and the zoom slider punches in on whatever is on air, which a double-click puts back to 1×.
 
 **Record program** records the program itself into the recordings folder, while each phone can record its own full-quality picture at the same time from its Record button. **Copy OBS link** copies a link to the program that only this computer can open. In OBS, add a Browser Source with that link at 1920×1080 and press **Start Virtual Camera**, and every video call app sees your studio as a webcam. The program has no sound yet.
+
+### Other sources
+
+**Add a source** on the left brings in cameras that aren't phones. A webcam can be the computer's own camera, a USB camera or a virtual camera such as OBS's. A stream link can be anything ffmpeg can open, such as an RTSP camera, an HLS `.m3u8` link or an SRT feed. **Choose videos** makes a playlist from video files, which plays them one after another and starts over at the end. Each one joins the studio like a phone, with its own buttons under the big picture, and **Remove** takes it away again.
+
+### Capturing pictures
+
+Every camera's row of buttons has **Capture**, which saves the frame you see at its full size. The pictures go to a Picaphone folder inside your Pictures folder, and **Pictures** on the left shows them, opens them big and moves them to the trash.
+
+### The sound mixer
+
+**Sound mixer** opens a strip of channels under the studio. Every source with sound has its own channel with a level meter, a fader and a mute button. That means phones that send their microphone, stream links with sound and video playlists. **Add an input** brings in the computer's own microphones and audio interfaces, without the call-style processing, so voices sound natural. The music player plays a playlist of songs in a loop, and the sound pads play a short sound from the start each time you click one. Right-click a pad to remove it.
+
+The mix goes into **Record program**. To hear it, turn on **Monitor** and pick a speaker or headphones next to it, and use headphones when microphones are open, or the sound feeds back. Picking a virtual audio device there, such as BlackHole on a Mac, lets a call app use the mix as its microphone. OBS can also take the sound with an Application Audio Capture of Picaphone.
+
+Phones send their microphone in network camera mode, which you can turn off with **Send microphone sound** in the phone's settings. The first time, the phone asks for permission to use the microphone.
+
+## Stop motion
+
+**Stop motion** on the left makes animations one frame at a time from any camera in the studio. Choose a project and a camera at the top, then press **Shoot frame** or the space bar for each frame. The last frame shows faintly over the live picture (the onion skin), so you can see how far to move things, and its slider sets how strongly it shows.
+
+**Play** plays the frames at the speed you pick, and clicking a frame in the strip shows it, so **Delete frame** can remove it. Click it again to go back to the camera. **Export video** makes an MP4 in the recordings folder. The frames themselves are kept as numbered pictures in a folder for each project, inside Pictures/Picaphone/Stop motion, which **Open folder** shows.
 
 ## Camera controls
 

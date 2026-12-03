@@ -137,6 +137,10 @@ The desktop installers for all three systems come from the "Desktop app" workflo
 | The web viewer and camera page | `public/viewer/viewer.js`, `studio.js`, `public/camera/camera.js`, `public/shared.js` | Raise `VERSION` in `public/sw.js` after a change, or installed web apps keep the old files |
 | The studio | `desktop/renderer/studio.js`, and the `live:*`, `program:*` and `take:*` handlers in `main.js` | Each network phone's RTSP is rewrapped by ffmpeg (no re-encoding) as fragmented MP4 and played through MediaSource. Every stream carries a number (`gen`), and the window drops bytes from any stream but the one it asked for, because a stray chunk before the init segment breaks the player. Phones paired by QR code use the PeerJS id of the studio's code and the same protocol as the web viewer |
 | The program output | `drawProgram` in `studio.js`, the MJPEG server on `127.0.0.1:47554` in `main.js` | The program is a 1920×1080 canvas drawn 30 times a second by a timer, not `requestAnimationFrame`, and the window has `backgroundThrottling: false`, so it keeps going behind OBS. JPEGs are only made while something watches the stream |
+| Other sources | `openExtra`, `addSource` and `startStream` in `studio.js`, `sources:*` and `live:start` in `main.js` | Stream links are re-encoded to H.264 and AAC, since they could be in any format, while phones are only rewrapped. Saved sources live in `picaphone.json` |
+| The sound mixer | `desktop/renderer/audio.js` | A media element can be wired into Web Audio only once, and its own output stops when it is, so every source's sound goes through the mixer. Its settings, inputs, music and pads are kept in the window's localStorage |
+| Phone microphone | `NetCam.kt` (AAC over RTP, RFC 3640, the `track2` control) and `Engine.kt` (a WebRTC audio track) | The audio section is only in the SDP while the microphone runs. A client that sets up only `track1`, as Windows does, gets video alone |
+| Pictures and stop motion | `pictures:*` and `stop:*` in `main.js`, `showPictures` in `app.js`, `desktop/renderer/stopmotion.js` | A frame is grabbed when the button is pressed and saved in a queue, because encoding a JPEG can take a second while several videos play |
 | Recordings made in the window | `recordStream` in `studio.js`, `take:*` in `main.js` | MediaRecorder chunks go to a `.rec` file, which the library ignores, and are remuxed when the recording stops |
 | The desktop builds | `build` in `desktop/package.json`, `.github/workflows/desktop.yml` | ffmpeg must stay in `asarUnpack`, because a program can't run from inside the app's archive |
 
@@ -181,3 +185,5 @@ The desktop installers for all three systems come from the "Desktop app" workflo
 | Studio | The desktop app's home page, where every phone is a live picture |
 | Program | What is on air in the studio: what goes to OBS and to the program recording |
 | Take | Putting the selected camera on air with the chosen transition |
+| Onion skin | The last stop-motion frame shown faintly over the live picture |
+| Mixer channel | One source of sound in the mixer, with its own fader, meter and mute |

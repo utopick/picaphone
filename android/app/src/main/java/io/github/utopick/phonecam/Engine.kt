@@ -71,6 +71,7 @@ object Engine {
 
     private lateinit var ctx: Context
     private var factory: PeerConnectionFactory? = null
+    private var audioSource: org.webrtc.AudioSource? = null
     private var helper: SurfaceTextureHelper? = null
     private var source: VideoSource? = null
     private var capturer: CameraVideoCapturer? = null
@@ -119,6 +120,8 @@ object Engine {
         capturer = null
         track?.dispose()
         track = null
+        audioSource?.dispose()
+        audioSource = null
         source?.dispose()
         source = null
         helper?.dispose()
@@ -422,6 +425,11 @@ object Engine {
         }
         call = newLeg("media", "mc_").also { leg ->
             leg.pc.addTrack(track, listOf("phonecam"))
+            Controls.load(ctx)
+            if (Controls.audio && ctx.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                val src = audioSource ?: factory!!.createAudioSource(MediaConstraints()).also { audioSource = it }
+                leg.pc.addTrack(factory!!.createAudioTrack("audio", src), listOf("phonecam"))
+            }
             offer(leg, JSONObject())
         }
         // A viewer that took the call but never answered (closed or frozen) would leave the phone calling forever.

@@ -14,8 +14,11 @@
   <div id="phones"></div>
   <button id="add" class="ghost">Add a phone by address…</button>
   <button id="viewer" class="ghost" title="For a phone using Stream to a viewer: scan the QR code with it">Pair a phone by QR code…</button>
+  <button id="addSource" class="ghost" title="A webcam, a stream link or a list of videos">Add a source…</button>
   <div class="spacer"></div>
   <button id="studio" class="nav">Studio</button>
+  <button id="stopmotion" class="nav">Stop motion</button>
+  <button id="pictures" class="nav">Pictures</button>
   <button id="library" class="nav">Recordings</button>
 </aside>
 <main id="main"></main>
@@ -30,11 +33,14 @@
   </form>
 </dialog>
 <dialog id="player"><video controls></video><menu><button id="closePlayer">Close</button></menu></dialog>
+<dialog id="viewPic"><img alt=""><menu><button id="closePic">Close</button></menu></dialog>
 
 <script src="../shared/controls-ui.js"></script>
 <script src="../web/vendor/peerjs.min.js"></script>
 <script src="../web/vendor/qrcode.js"></script>
+<script src="audio.js"></script>
 <script src="studio.js"></script>
+<script src="stopmotion.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

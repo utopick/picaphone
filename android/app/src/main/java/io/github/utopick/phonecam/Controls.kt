@@ -86,6 +86,7 @@ object Controls {
 
     val rotation get() = cfg.optInt("rotation", 0)
     val mirror get() = cfg.optBoolean("mirror", false)
+    val audio get() = cfg.optBoolean("audio", true)
     val torch get() = cfg.optBoolean("torch", false)
     val frameZoom get() = cfg.optDouble("frameZoom", 1.0).toFloat().coerceIn(1f, 4f)
     val panX get() = cfg.optDouble("panX", 0.0).toFloat().coerceIn(-1f, 1f)

@@ -17,7 +17,11 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import android.media.AudioFormat
+import android.media.AudioRecord
 import android.media.MediaCodec
+import android.media.MediaRecorder
+import android.content.pm.PackageManager
 import android.media.MediaCodecInfo
 import android.media.MediaFormat
 import android.net.wifi.WifiManager
@@ -93,6 +97,8 @@ object NetCam {
     private var rtsp: ServerSocket? = null
     private var multicast: WifiManager.MulticastLock? = null
     @Volatile private var lastTs = 0
+    @Volatile private var audioOn = false // microphone running, so the SDP offers an audio track
+    private var audioThread: Thread? = null
     @Volatile private var sps: ByteArray? = null
     @Volatile private var pps: ByteArray? = null
     private val clients = CopyOnWriteArrayList<Client>()
@@ -119,6 +125,7 @@ object NetCam {
             camHandler = Handler(camThread!!.looper)
             openCamera(Controls.cameraId(ctx.getSystemService(CameraManager::class.java)))
             startRtsp()
+            startAudio()
             multicast = ctx.getSystemService(WifiManager::class.java).createMulticastLock("phonecam").apply {
                 setReferenceCounted(false); acquire()
             }
@@ -224,6 +231,7 @@ object NetCam {
                 openCamera(id)
             } else applyCamera(focusNow)
         }
+        if (before.optBoolean("audio", true) != Controls.audio) { if (Controls.audio) startAudio() else stopAudio() }
         if (before.optDouble("bitrate") != Controls.cfg.optDouble("bitrate")) runCatching {
             encoder?.setParameters(Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, Controls.bitrate) })
         }
@@ -308,6 +316,7 @@ object NetCam {
         if (!running && camera == null && encoder == null) return
         running = false
         Onvif.stop()
+        stopAudio()
         multicast?.release(); multicast = null
         runCatching { rtsp?.close() }; rtsp = null
         clients.forEach { it.close() }; clients.clear()
@@ -428,6 +437,79 @@ object NetCam {
         }, h)
     }
 
+    // ---------- microphone → AAC ----------
+
+    /** AudioSpecificConfig for AAC-LC, 48 kHz, mono (RFC 3640 "config="). */
+    private const val AAC_CONFIG = "1188"
+    private const val AUDIO_RATE = 48000
+
+    @SuppressLint("MissingPermission")
+    @Synchronized
+    private fun startAudio() {
+        if (audioThread != null || !Controls.audio) return
+        if (app.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return
+        val minBuf = AudioRecord.getMinBufferSize(AUDIO_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT)
+        val rec = AudioRecord(MediaRecorder.AudioSource.MIC, AUDIO_RATE, AudioFormat.CHANNEL_IN_MONO,
+            AudioFormat.ENCODING_PCM_16BIT, maxOf(minBuf, 16384))
+        val enc = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_AUDIO_AAC)
+        try {
+            enc.configure(MediaFormat.createAudioFormat(MediaFormat.MIMETYPE_AUDIO_AAC, AUDIO_RATE, 1).apply {
+                setInteger(MediaFormat.KEY_AAC_PROFILE, MediaCodecInfo.CodecProfileLevel.AACObjectLC)
+                setInteger(MediaFormat.KEY_BIT_RATE, 128_000)
+            }, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            enc.start()
+            rec.startRecording()
+        } catch (e: Exception) {
+            Log.e(TAG, "audio start", e)
+            runCatching { enc.release() }; rec.release()
+            return
+        }
+        audioOn = true
+        audioThread = Thread({
+            val pcm = ByteArray(2048)
+            val info = MediaCodec.BufferInfo()
+            var samples = 0L
+            var base = -1L // microphone clock origin, microseconds on the same clock as the camera frames
+            try {
+                while (audioOn) {
+                    val n = rec.read(pcm, 0, pcm.size)
+                    if (n <= 0) continue
+                    val now = SystemClock.elapsedRealtimeNanos() / 1000
+                    if (base < 0) base = now - n / 2 * 1_000_000L / AUDIO_RATE
+                    val i = enc.dequeueInputBuffer(20_000)
+                    if (i >= 0) {
+                        enc.getInputBuffer(i)!!.put(pcm, 0, n)
+                        enc.queueInputBuffer(i, 0, n, base + samples * 1_000_000L / AUDIO_RATE, 0)
+                        samples += n / 2
+                    }
+                    while (true) {
+                        val o = enc.dequeueOutputBuffer(info, 0)
+                        if (o < 0) break
+                        if (info.flags and MediaCodec.BUFFER_FLAG_CODEC_CONFIG == 0) {
+                            val frame = ByteArray(info.size).also { enc.getOutputBuffer(o)!!.apply { position(info.offset) }.get(it) }
+                            val ts = (info.presentationTimeUs * 48 / 1000).toInt()
+                            for (c in clients) c.sendAudio(frame, ts)
+                        }
+                        enc.releaseOutputBuffer(o, false)
+                    }
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "audio stopped: ${e.message}")
+            } finally {
+                audioOn = false
+                runCatching { rec.stop() }; rec.release()
+                runCatching { enc.stop() }; runCatching { enc.release() }
+            }
+        }, "audio").also { it.start() }
+    }
+
+    @Synchronized
+    private fun stopAudio() {
+        audioOn = false
+        audioThread?.join(1000)
+        audioThread = null
+    }
+
     // ---------- RTSP ----------
 
     private fun startRtsp() {
@@ -507,13 +589,15 @@ object NetCam {
                     }
                     "SETUP" -> {
                         val t = r.headers["transport"] ?: ""
+                        val audio = r.uri.endsWith("track2")
+                        if (audio && !audioOn) { reply("404 Not Found"); continue }
                         Log.i(TAG, "  transport asked: $t")
                         // RFC 2326: a client may name the SSRC it wants; Windows drops packets that don't carry it.
-                        Regex("ssrc=([0-9A-Fa-f]{1,8})").find(t)?.let { client.ssrc = it.groupValues[1].toLong(16).toInt() }
+                        if (!audio) Regex("ssrc=([0-9A-Fa-f]{1,8})").find(t)?.let { client.ssrc = it.groupValues[1].toLong(16).toInt() }
                         val transport = if ("TCP" in t.uppercase() || "interleaved" in t) {
                             val ch = Regex("interleaved=(\\d+)").find(t)?.groupValues?.get(1)?.toInt() ?: 0
-                            client.tcpChannel = ch
-                            "RTP/AVP/TCP;unicast;interleaved=$ch-${ch + 1};ssrc=${"%08X".format(client.ssrc)}"
+                            if (audio) client.audioChannel = ch else client.tcpChannel = ch
+                            "RTP/AVP/TCP;unicast;interleaved=$ch-${ch + 1};ssrc=${"%08X".format(if (audio) client.audioSsrc else client.ssrc)}"
                         } else {
                             // Windows' firewall drops RTP over UDP from the phone, so ask for TCP instead.
                             if (!ALLOW_UDP) { reply("461 Unsupported Transport"); continue }
@@ -529,8 +613,10 @@ object NetCam {
                     }
                     "PLAY" -> {
                         val url = r.uri.trimEnd('/') + "/track1"
+                        val aInfo = if (client.audioChannel >= 0)
+                            ",url=${r.uri.trimEnd('/')}/track2;seq=${client.nextAudioSeq};rtptime=${(SystemClock.elapsedRealtimeNanos() / 1000 * 48 / 1000).toInt()}" else ""
                         reply("200 OK", "Session: $session\r\nRange: npt=0.000-\r\n" +
-                            "RTP-Info: url=$url;seq=${client.nextSeq};rtptime=$lastTs\r\n")
+                            "RTP-Info: url=$url;seq=${client.nextSeq};rtptime=$lastTs$aInfo\r\n")
                         client.start()
                         clients += client
                         requestKeyFrame()
@@ -558,7 +644,10 @@ object NetCam {
         return "v=0\r\no=- 0 0 IN IP4 ${local.hostAddress}\r\ns=Picaphone\r\nc=IN IP4 0.0.0.0\r\nt=0 0\r\na=control:*\r\n" +
             "m=video 0 RTP/AVP 96\r\na=rtpmap:96 H264/90000\r\n" +
             "a=fmtp:96 packetization-mode=1;profile-level-id=$profile;sprop-parameter-sets=${b64(s)},${b64(p)}\r\n" +
-            "a=framerate:$FPS\r\na=control:track1\r\n"
+            "a=framerate:$FPS\r\na=control:track1\r\n" +
+            (if (audioOn) "m=audio 0 RTP/AVP 97\r\na=rtpmap:97 mpeg4-generic/$AUDIO_RATE/1\r\n" +
+                "a=fmtp:97 streamtype=5;profile-level-id=1;mode=AAC-hbr;config=$AAC_CONFIG;sizelength=13;indexlength=3;indexdeltalength=3\r\n" +
+                "a=control:track2\r\n" else "")
     }
 
     /** RTSP and ONVIF both accept HTTP Digest (and Basic, which some clients send first). */
@@ -584,6 +673,13 @@ object NetCam {
     private class Client(val sock: Socket, val out: OutputStream) {
         var ssrc = SecureRandom().nextInt()
         var tcpChannel = -1
+        var audioChannel = -1
+        val audioSsrc = SecureRandom().nextInt()
+        private var aSeq = SecureRandom().nextInt(0x10000)
+        val nextAudioSeq get() = aSeq
+        private var aPackets = 0L
+        private var aOctets = 0L
+        private var lastAudioReport = 0L
         var udp: DatagramSocket? = null
         var udpTarget: Pair<InetAddress, Int>? = null
         private var seq = SecureRandom().nextInt(0x10000)
@@ -604,10 +700,11 @@ object NetCam {
                     if (pkt.isEmpty()) continue
                     // RTCP packets (sender reports) go on the odd channel / port next to RTP.
                     val rtcp = (pkt[1].toInt() and 0xff) == 200
+                    val audio = if (rtcp) java.nio.ByteBuffer.wrap(pkt).getInt(4) == audioSsrc else (pkt[1].toInt() and 0x7f) == 97
                     val u = udp
                     if (u != null) udpTarget?.let { (a, p) -> u.send(DatagramPacket(pkt, pkt.size, a, if (rtcp) p + 1 else p)) }
                     else synchronized(out) {
-                        val ch = tcpChannel + if (rtcp) 1 else 0
+                        val ch = (if (audio) audioChannel else tcpChannel) + if (rtcp) 1 else 0
                         out.write(byteArrayOf('$'.code.toByte(), ch.toByte(), (pkt.size shr 8).toByte(), pkt.size.toByte()))
                         out.write(pkt)
                     }
@@ -618,7 +715,7 @@ object NetCam {
 
         fun sendFrame(nals: List<ByteArray>, ts: Int) {
             val now = System.currentTimeMillis()
-            if (now - lastReport >= 1000) { lastReport = now; queue.offer(senderReport(now, ts)) }
+            if (now - lastReport >= 1000) { lastReport = now; queue.offer(senderReport(now, ts, ssrc, packets, octets)) }
             for ((ni, nal) in nals.withIndex()) {
                 val last = ni == nals.size - 1
                 if (nal.size <= 1400) { push(nal, 0, nal.size, ts, last, null); continue }
@@ -633,6 +730,27 @@ object NetCam {
                     off += n
                 }
             }
+        }
+
+        /** One AAC frame per packet, RFC 3640 AAC-hbr: a 16-bit AU-headers length, then 13-bit size and 3-bit index. */
+        fun sendAudio(frame: ByteArray, ts: Int) {
+            if (audioChannel < 0 || closed) return
+            val now = System.currentTimeMillis()
+            if (now - lastAudioReport >= 1000) {
+                lastAudioReport = now
+                queue.offer(senderReport(now, ts, audioSsrc, aPackets, aOctets))
+            }
+            val pkt = ByteArray(16 + frame.size)
+            pkt[0] = 0x80.toByte(); pkt[1] = (0x80 or 97).toByte()
+            pkt[2] = (aSeq shr 8).toByte(); pkt[3] = aSeq.toByte()
+            aSeq = (aSeq + 1) and 0xffff
+            for (i in 0..3) pkt[4 + i] = (ts shr (24 - 8 * i)).toByte()
+            for (i in 0..3) pkt[8 + i] = (audioSsrc shr (24 - 8 * i)).toByte()
+            pkt[12] = 0; pkt[13] = 16
+            pkt[14] = (frame.size shr 5).toByte(); pkt[15] = ((frame.size and 0x1f) shl 3).toByte()
+            frame.copyInto(pkt, 16)
+            aPackets++; aOctets += frame.size + 4
+            queue.offer(pkt)
         }
 
         private fun push(src: ByteArray, off: Int, len: Int, ts: Int, marker: Boolean, prefix: ByteArray?) {
@@ -651,7 +769,7 @@ object NetCam {
         }
 
         /** RTCP sender report: ties RTP time to wall-clock time, which some players wait for before showing video. */
-        private fun senderReport(nowMs: Long, ts: Int): ByteArray {
+        private fun senderReport(nowMs: Long, ts: Int, ssrc: Int, packets: Long, octets: Long): ByteArray {
             val b = java.nio.ByteBuffer.allocate(28)
             b.put(0x80.toByte()).put(200.toByte()).putShort(6)
             b.putInt(ssrc)

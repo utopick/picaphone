@@ -14,5 +14,9 @@ contextBridge.exposeInMainWorld('pc', {
   live: { start: call('live:start'), stop: call('live:stop') },
   program: { url: call('program:url'), frame: (buf) => ipcRenderer.send('program:frame', buf) },
   take: { open: call('take:open'), chunk: call('take:chunk'), close: call('take:close') },
+  sources: { list: call('sources:list'), save: call('sources:save') },
+  chooseFiles: call('files:choose'),
+  pictures: { save: call('pictures:save'), list: call('pictures:list'), folder: call('pictures:folder'), reveal: call('pictures:reveal'), trash: call('pictures:trash') },
+  stop: { projects: call('stop:projects'), frames: call('stop:frames'), add: call('stop:add'), remove: call('stop:remove'), reveal: call('stop:reveal'), export: call('stop:export') },
   on: (event, cb) => ipcRenderer.on(event, (_e, data) => cb(data)),
 });

@@ -3,7 +3,7 @@ const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter((k) => k != null)); return e; };
 
 let phones = [];
-let view = { kind: 'studio' }; // or { kind: 'phone', id } or { kind: 'library' }
+let view = { kind: 'studio' }; // or { kind: 'phone', id }, { kind: 'library' }, { kind: 'pictures' } or { kind: 'stopmotion' }
 let panel = null; // the mounted control panel, destroyed when the view changes
 const health = {}; // phone id → last /api/status health
 
@@ -40,10 +40,11 @@ function batteryIcon(pct) {
 
 function renderPhones() {
   const list = $('phones');
-  // Phones paired by QR code stream to the studio only, so they have no health or settings here.
-  const paired = Studio.paired().map((s) => {
+  // Phones paired by QR code, webcams, stream links and videos live in the studio only, so they have no health here.
+  const KIND = { rtc: 'paired by QR code', cam: 'webcam', url: 'stream link', files: 'videos' };
+  const paired = Studio.others().map((s) => {
     const card = el('div', { className: 'phone' }, el('div', { className: 'name' }, el('span', { className: 'dot online' }), s.name),
-      el('div', { className: 'sub', textContent: 'paired by QR code · live' }));
+      el('div', { className: 'sub', textContent: KIND[s.kind] + ' · live' }));
     card.onclick = () => { show({ kind: 'studio' }); Studio.focus(s.key); };
     return card;
   });
@@ -100,9 +101,11 @@ function show(v) {
   view = v;
   panel?.destroy(); panel = null;
   $('library').classList.toggle('on', v.kind === 'library');
-  $('studio').classList.toggle('on', v.kind === 'studio');
+  for (const k of ['studio', 'stopmotion', 'pictures']) $(k).classList.toggle('on', v.kind === k);
   renderPhones();
   if (v.kind === 'library') return showLibrary();
+  if (v.kind === 'pictures') return showPictures();
+  if (v.kind === 'stopmotion') return StopMotion.mount($('main'));
   if (v.kind === 'phone') return showPhone(phones.find((p) => p.id === v.id));
   Studio.mount($('main'));
 }
@@ -178,6 +181,30 @@ async function showLibrary() {
   }));
 }
 
+async function showPictures() {
+  const grid = el('div', { className: 'grid pics', textContent: 'Loading…' });
+  $('main').replaceChildren(
+    el('div', { className: 'top' },
+      el('div', { className: 'grow' }, el('h1', { textContent: 'Pictures' }), el('div', { className: 'sub', textContent: 'Captured from the studio with each camera\'s Capture button.' })),
+      el('button', { textContent: 'Open folder', onclick: () => pc.pictures.folder() })),
+    grid);
+  const pics = await pc.pictures.list();
+  if (view.kind !== 'pictures') return;
+  if (!pics.length) return grid.replaceChildren(el('div', { className: 'empty', textContent: 'No pictures yet. In the studio, click a camera and press Capture.' }));
+  grid.replaceChildren(...pics.map((f) => {
+    const thumb = el('div', { className: 'thumb', title: 'Open' });
+    thumb.style.backgroundImage = `url("${f.url}")`;
+    thumb.onclick = () => { const d = $('viewPic'); d.querySelector('img').src = f.url; d.showModal(); };
+    return el('div', { className: 'video' }, thumb, el('div', { className: 'body' },
+      el('div', { className: 'title', textContent: f.name }),
+      el('div', { className: 'meta', textContent: new Date(f.mtime).toLocaleString() }),
+      el('div', { className: 'actions' },
+        el('button', { textContent: 'Show in folder', onclick: () => pc.pictures.reveal(f.path) }),
+        el('button', { className: 'danger', textContent: 'Delete', title: 'Moves it to the trash', onclick: async () => { await pc.pictures.trash(f.path); showPictures(); } }))));
+  }));
+}
+$('closePic').onclick = () => $('viewPic').close();
+
 function play(f) {
   const d = $('player');
   const v = d.querySelector('video');
@@ -192,6 +219,9 @@ $('player').onclose = () => { const v = $('player').querySelector('video'); v.pa
 
 $('library').onclick = () => show({ kind: 'library' });
 $('studio').onclick = () => show({ kind: 'studio' });
+$('stopmotion').onclick = () => show({ kind: 'stopmotion' });
+$('pictures').onclick = () => show({ kind: 'pictures' });
+$('addSource').onclick = () => { show({ kind: 'studio' }); Studio.addSource(); };
 $('viewer').onclick = () => { show({ kind: 'studio' }); Studio.pair(); };
 $('scan').onclick = async () => { $('scan').disabled = true; phones = await pc.phones.scan(); renderPhones(); $('scan').disabled = false; };
 $('add').onclick = async () => {

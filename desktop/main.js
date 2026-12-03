@@ -1,7 +1,8 @@
 // Picaphone desktop: finds phones, shows their health and camera controls, mixes them in a studio and records them.
 const { app, BrowserWindow, ipcMain, shell, dialog, safeStorage, clipboard } = require('electron');
-const { spawn } = require('child_process');
+const { spawn, execFile } = require('child_process');
 const http = require('http');
+const { pathToFileURL } = require('url');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -17,6 +18,11 @@ function load() {
 }
 function save() { fs.writeFileSync(dataFile(), JSON.stringify(store, null, 2)); }
 const folder = () => store.folder || path.join(app.getPath('videos'), 'Picaphone');
+const pictures = () => path.join(app.getPath('pictures'), 'Picaphone');
+const stopFolder = () => path.join(pictures(), 'Stop motion');
+
+// The studio plays sound from videos and phones without a click first.
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 
 // Passwords are kept encrypted by the system keychain when it offers one.
 const seal = (p) => safeStorage.isEncryptionAvailable() ? 'enc:' + safeStorage.encryptString(p).toString('base64') : p;
@@ -74,25 +80,33 @@ function createWindow() {
 // ---------- the studio: live pictures in, program out ----------
 
 // Each phone's RTSP picture is rewrapped (not re-encoded) by ffmpeg as fragmented MP4 for a <video> in the window.
-const live = new Map(); // phone id → ffmpeg process
+const live = new Map(); // source key → ffmpeg process
 let liveGen = 0; // each stream's number, so the window can ignore bytes from one it replaced
-ipcMain.handle('live:start', async (e, id) => {
-  // Always a fresh ffmpeg: a reloaded window needs the stream's first bytes (its init segment) again.
-  live.get(id)?.kill();
-  const p = await phone(id);
-  const proc = spawn(recorder.ffmpeg, ['-hide_banner', '-loglevel', 'error', '-rtsp_transport', 'tcp', '-fflags', 'nobuffer', '-i', phones.rtspUrl(p),
-    '-an', '-c:v', 'copy', '-f', 'mp4', '-movflags', 'frag_keyframe+empty_moov+default_base_moof', '-frag_duration', '100000', 'pipe:1']);
-  live.set(id, proc);
+// A key is "net:<phone id>" for a phone, whose stream is copied as it is, or "url:<n>" for any other stream link,
+// which is re-encoded to H.264 and AAC because it could be in any format.
+ipcMain.handle('live:start', async (e, key, url) => {
+  live.get(key)?.kill();
+  let args;
+  if (key.startsWith('net:')) {
+    args = ['-rtsp_transport', 'tcp', '-fflags', 'nobuffer', '-i', phones.rtspUrl(await phone(key.slice(4))), '-c', 'copy'];
+  } else {
+    const isLive = /^(rtsp|rtmp|srt|udp|tcp):/i.test(url);
+    args = [...(isLive ? (/^rtsp:/i.test(url) ? ['-rtsp_transport', 'tcp'] : []) : ['-re']), '-i', url,
+      '-c:v', 'libx264', '-preset', 'veryfast', '-tune', 'zerolatency', '-pix_fmt', 'yuv420p', '-g', '30', '-c:a', 'aac', '-ar', '48000'];
+  }
+  const proc = spawn(recorder.ffmpeg, ['-hide_banner', '-loglevel', 'error', ...args,
+    '-f', 'mp4', '-movflags', 'frag_keyframe+empty_moov+default_base_moof', '-frag_duration', '100000', 'pipe:1']);
+  live.set(key, proc);
   const to = e.sender, gen = ++liveGen;
-  proc.stdout.on('data', (chunk) => live.get(id) === proc && !to.isDestroyed() && to.send('live:data', { id, gen, chunk }));
+  proc.stdout.on('data', (chunk) => live.get(key) === proc && !to.isDestroyed() && to.send('live:data', { key, gen, chunk }));
   proc.on('exit', () => {
-    if (live.get(id) !== proc) return; // replaced by a newer one
-    live.delete(id);
-    if (!to.isDestroyed()) to.send('live:end', { id, gen });
+    if (live.get(key) !== proc) return; // replaced by a newer one
+    live.delete(key);
+    if (!to.isDestroyed()) to.send('live:end', { key, gen });
   });
   return gen;
 });
-ipcMain.handle('live:stop', (_e, id) => { live.get(id)?.kill(); live.delete(id); });
+ipcMain.handle('live:stop', (_e, key) => { live.get(key)?.kill(); live.delete(key); });
 
 // The program (what is on air) is served as MJPEG on this computer only, for an OBS Browser Source,
 // whose OBS Virtual Camera then turns it into a webcam.
@@ -138,7 +152,9 @@ ipcMain.handle('take:close', async (_e, token) => {
   if (!t) return;
   takes.delete(token);
   fs.closeSync(t.fd);
-  await recorder.remux(t.part, t.file);
+  // MediaRecorder's sound is Opus, which QuickTime and many editors can't open inside an MP4, so it becomes AAC.
+  await new Promise((resolve) => execFile(recorder.ffmpeg, ['-hide_banner', '-loglevel', 'error', '-i', t.part, '-c:v', 'copy', '-c:a', 'aac', '-b:a', '192k',
+    '-movflags', '+faststart', '-y', t.file], (err) => { if (err) fs.renameSync(t.part, t.file); else fs.rmSync(t.part, { force: true }); resolve(); }));
   return t.file;
 });
 
@@ -204,6 +220,78 @@ ipcMain.handle('library:rename', (_e, f, name) => {
   return to;
 });
 ipcMain.handle('copy', (_e, text) => clipboard.writeText(text));
+
+// ---------- other sources, and files the window may play ----------
+
+ipcMain.handle('sources:list', () => store.sources || []);
+ipcMain.handle('sources:save', (_e, list) => { store.sources = list; save(); });
+const KINDS = {
+  video: [{ name: 'Videos', extensions: ['mp4', 'mov', 'm4v', 'webm', 'mkv'] }],
+  audio: [{ name: 'Sounds and music', extensions: ['mp3', 'wav', 'm4a', 'aac', 'ogg', 'oga', 'flac', 'opus', 'webm'] }],
+};
+ipcMain.handle('files:choose', async (_e, kind) => {
+  const r = await dialog.showOpenDialog(win, { properties: ['openFile', 'multiSelections'], filters: KINDS[kind] || KINDS.video });
+  return r.canceled ? [] : r.filePaths.map((f) => ({ path: f, name: path.basename(f), url: pathToFileURL(f).href }));
+});
+
+// ---------- pictures: captures from the studio, and stop-motion frames ----------
+
+const within = (dir, f) => path.resolve(f).startsWith(path.resolve(dir) + path.sep);
+ipcMain.handle('pictures:save', (_e, name, buf) => {
+  fs.mkdirSync(pictures(), { recursive: true });
+  const file = path.join(pictures(), `${recorder.safe(name)} ${recorder.stamp()}.jpg`);
+  fs.writeFileSync(file, Buffer.from(buf));
+  return file;
+});
+ipcMain.handle('pictures:list', () => {
+  if (!fs.existsSync(pictures())) return [];
+  return fs.readdirSync(pictures()).filter((f) => /\.(jpe?g|png)$/i.test(f)).map((f) => path.join(pictures(), f))
+    .map((f) => ({ path: f, name: path.basename(f), url: pathToFileURL(f).href, mtime: fs.statSync(f).mtimeMs }))
+    .sort((a, b) => b.mtime - a.mtime);
+});
+ipcMain.handle('pictures:folder', () => { fs.mkdirSync(pictures(), { recursive: true }); return shell.openPath(pictures()); });
+ipcMain.handle('pictures:reveal', (_e, f) => within(pictures(), f) && shell.showItemInFolder(f));
+ipcMain.handle('pictures:trash', (_e, f) => within(pictures(), f) && shell.trashItem(f));
+
+// A stop-motion project is a folder of numbered JPEGs; deleting a frame leaves a gap in the numbers, which is fine.
+const project = (name) => {
+  const dir = path.join(stopFolder(), recorder.safe(name).trim() || 'Untitled');
+  if (!within(stopFolder(), dir)) throw new Error('Bad project name');
+  return dir;
+};
+const frames = (dir) => fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /^\d+\.jpg$/.test(f)).sort() : [];
+ipcMain.handle('stop:projects', () => fs.existsSync(stopFolder())
+  ? fs.readdirSync(stopFolder(), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => ({ name: d.name, frames: frames(path.join(stopFolder(), d.name)).length }))
+  : []);
+ipcMain.handle('stop:frames', (_e, name) => {
+  const dir = project(name);
+  return frames(dir).map((f) => ({ name: f, url: pathToFileURL(path.join(dir, f)).href + '?' + fs.statSync(path.join(dir, f)).mtimeMs }));
+});
+ipcMain.handle('stop:add', (_e, name, buf) => {
+  const dir = project(name);
+  fs.mkdirSync(dir, { recursive: true });
+  const last = frames(dir).pop();
+  const f = String((last ? parseInt(last, 10) : 0) + 1).padStart(5, '0') + '.jpg';
+  fs.writeFileSync(path.join(dir, f), Buffer.from(buf));
+  return { name: f, url: pathToFileURL(path.join(dir, f)).href };
+});
+ipcMain.handle('stop:remove', (_e, name, f) => { const file = path.join(project(name), path.basename(f)); return fs.existsSync(file) && shell.trashItem(file); });
+ipcMain.handle('stop:reveal', (_e, name) => { const dir = project(name); fs.mkdirSync(dir, { recursive: true }); return shell.openPath(dir); });
+// Export plays each frame for 1/fps of a second through ffmpeg's concat list, into the recordings folder.
+ipcMain.handle('stop:export', (_e, name, fps) => new Promise((resolve, reject) => {
+  const dir = project(name), list = frames(dir);
+  if (!list.length) return reject(new Error('No frames yet'));
+  fs.mkdirSync(folder(), { recursive: true });
+  const listFile = path.join(app.getPath('temp'), `picaphone-${Date.now()}.txt`);
+  const q = (f) => `file '${path.join(dir, f).replace(/'/g, "'\\''")}'`;
+  fs.writeFileSync(listFile, list.map((f) => `${q(f)}\nduration ${1 / fps}`).join('\n') + `\n${q(list[list.length - 1])}\n`);
+  const out = path.join(folder(), `${recorder.safe(name)} ${recorder.stamp()}.mp4`);
+  execFile(recorder.ffmpeg, ['-hide_banner', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', listFile,
+    '-vf', `fps=${fps},scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p`, '-c:v', 'libx264', '-crf', '18', '-movflags', '+faststart', '-y', out], (err, _o, errText) => {
+    fs.rmSync(listFile, { force: true });
+    if (err) reject(new Error((errText || err.message).trim().split('\n').pop())); else resolve(out);
+  });
+}));
 ipcMain.handle('rtsp', async (_e, id) => phones.rtspUrl(await phone(id)));
 
 // ---------- life cycle ----------

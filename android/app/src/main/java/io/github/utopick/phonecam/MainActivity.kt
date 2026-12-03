@@ -361,6 +361,19 @@ class MainActivity : Activity() {
         b.addView(note("Windows asks for the user and password the first time you add the camera. " +
             "After a new password, remove the camera in Windows and add it again."))
 
+        b.addView(Switch(this).apply {
+            text = "Send microphone sound"
+            textSize = 16f
+            setTextColor(TEXT)
+            Controls.load(applicationContext)
+            isChecked = Controls.audio
+            val states = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+            thumbTintList = ColorStateList(states, intArrayOf(ACCENT, 0xFFBBBBBB.toInt()))
+            trackTintList = ColorStateList(states, intArrayOf(0x804F8CFF.toInt(), 0x40FFFFFF))
+            setPadding(0, dp(10), 0, dp(10))
+            setOnCheckedChangeListener { _, on -> Thread { NetCam.applySettings(JSONObject().put("audio", on)) }.start() }
+        })
+
         b.addView(heading("Buttons"))
         b.addView(Switch(this).apply {
             text = "Volume keys rotate and mirror"
@@ -488,8 +501,10 @@ class MainActivity : Activity() {
         pendingNetwork = network
         pendingCode = code
         if (!network) prefs.edit().putString("code", code).apply()
-        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
-            val ask = listOf(Manifest.permission.CAMERA) +
+        val askMic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED && !prefs.getBoolean("askedmic", false)
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED || askMic) {
+            prefs.edit().putBoolean("askedmic", true).apply()
+            val ask = listOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO) +
                 if (Build.VERSION.SDK_INT >= 33) listOf(Manifest.permission.POST_NOTIFICATIONS) else emptyList()
             requestPermissions(ask.toTypedArray(), 1)
             return
