@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy"
-  content="default-src 'self'; img-src 'self' blob: file: data:; media-src file:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  content="default-src 'self'; img-src 'self' blob: file: data:; media-src file: blob: mediastream:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' https://*.peerjs.com wss://*.peerjs.com">
 <title>Picaphone</title>
 <link rel="stylesheet" href="style.css">
 </head>
@@ -15,6 +15,7 @@
   <button id="add" class="ghost">Add a phone by address…</button>
   <button id="viewer" class="ghost" title="For a phone using Stream to a viewer: scan the QR code with it">Pair a phone by QR code…</button>
   <div class="spacer"></div>
+  <button id="studio" class="nav">Studio</button>
   <button id="library" class="nav">Recordings</button>
 </aside>
 <main id="main"></main>
@@ -31,6 +32,9 @@
 <dialog id="player"><video controls></video><menu><button id="closePlayer">Close</button></menu></dialog>
 
 <script src="../shared/controls-ui.js"></script>
+<script src="../web/vendor/peerjs.min.js"></script>
+<script src="../web/vendor/qrcode.js"></script>
+<script src="studio.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

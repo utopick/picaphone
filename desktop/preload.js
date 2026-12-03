@@ -11,6 +11,8 @@ contextBridge.exposeInMainWorld('pc', {
     reveal: call('library:reveal'), trash: call('library:trash'), rename: call('library:rename') },
   copy: call('copy'),
   rtsp: call('rtsp'),
-  viewer: call('viewer:open'),
+  live: { start: call('live:start'), stop: call('live:stop') },
+  program: { url: call('program:url'), frame: (buf) => ipcRenderer.send('program:frame', buf) },
+  take: { open: call('take:open'), chunk: call('take:chunk'), close: call('take:close') },
   on: (event, cb) => ipcRenderer.on(event, (_e, data) => cb(data)),
 });

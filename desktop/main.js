@@ -1,8 +1,10 @@
-// Picaphone desktop: finds phones in network camera mode, shows their health and camera controls, and records them.
-const { app, BrowserWindow, ipcMain, shell, dialog, safeStorage, clipboard, protocol, net } = require('electron');
-const { pathToFileURL } = require('url');
+// Picaphone desktop: finds phones, shows their health and camera controls, mixes them in a studio and records them.
+const { app, BrowserWindow, ipcMain, shell, dialog, safeStorage, clipboard } = require('electron');
+const { spawn } = require('child_process');
+const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 const phones = require('./phones');
 const recorder = require('./recorder');
 
@@ -62,24 +64,83 @@ function createWindow() {
     width: 1280, height: 860, minWidth: 900, minHeight: 600,
     backgroundColor: '#0e0f12',
     title: 'Picaphone',
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false },
+    // Not throttled when hidden or behind OBS, so the program output keeps its frame rate.
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false },
   });
   win.setMenuBarVisibility(false);
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 }
 
-// The web viewer (QR pairing over WebRTC), bundled from ../public by "npm run sync". It is served on a private
-// picaphone:// scheme because Chromium won't load its ES modules from file://.
-const WEB = path.join(__dirname, 'web');
-protocol.registerSchemesAsPrivileged([{ scheme: 'picaphone', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
-let viewerWin = null;
-function openViewer() {
-  if (viewerWin) return viewerWin.focus();
-  viewerWin = new BrowserWindow({ width: 1280, height: 820, minWidth: 700, minHeight: 500, backgroundColor: '#0e0f12', title: 'Picaphone viewer' });
-  viewerWin.setMenuBarVisibility(false);
-  viewerWin.loadURL('picaphone://app/viewer/index.html');
-  viewerWin.on('closed', () => { viewerWin = null; });
-}
+// ---------- the studio: live pictures in, program out ----------
+
+// Each phone's RTSP picture is rewrapped (not re-encoded) by ffmpeg as fragmented MP4 for a <video> in the window.
+const live = new Map(); // phone id → ffmpeg process
+let liveGen = 0; // each stream's number, so the window can ignore bytes from one it replaced
+ipcMain.handle('live:start', async (e, id) => {
+  // Always a fresh ffmpeg: a reloaded window needs the stream's first bytes (its init segment) again.
+  live.get(id)?.kill();
+  const p = await phone(id);
+  const proc = spawn(recorder.ffmpeg, ['-hide_banner', '-loglevel', 'error', '-rtsp_transport', 'tcp', '-fflags', 'nobuffer', '-i', phones.rtspUrl(p),
+    '-an', '-c:v', 'copy', '-f', 'mp4', '-movflags', 'frag_keyframe+empty_moov+default_base_moof', '-frag_duration', '100000', 'pipe:1']);
+  live.set(id, proc);
+  const to = e.sender, gen = ++liveGen;
+  proc.stdout.on('data', (chunk) => live.get(id) === proc && !to.isDestroyed() && to.send('live:data', { id, gen, chunk }));
+  proc.on('exit', () => {
+    if (live.get(id) !== proc) return; // replaced by a newer one
+    live.delete(id);
+    if (!to.isDestroyed()) to.send('live:end', { id, gen });
+  });
+  return gen;
+});
+ipcMain.handle('live:stop', (_e, id) => { live.get(id)?.kill(); live.delete(id); });
+
+// The program (what is on air) is served as MJPEG on this computer only, for an OBS Browser Source,
+// whose OBS Virtual Camera then turns it into a webcam.
+const PROGRAM_PORT = 47554;
+const programUrl = `http://127.0.0.1:${PROGRAM_PORT}/`;
+const watchers = new Set();
+const tellWatchers = () => win && !win.isDestroyed() && win.webContents.send('program:watchers', watchers.size);
+http.createServer((req, res) => {
+  if (req.url.startsWith('/program.mjpg')) {
+    res.writeHead(200, { 'Content-Type': 'multipart/x-mixed-replace; boundary=frame', 'Cache-Control': 'no-store' });
+    watchers.add(res); tellWatchers();
+    req.on('close', () => { watchers.delete(res); tellWatchers(); });
+  } else {
+    res.writeHead(200, { 'Content-Type': 'text/html' });
+    res.end('<!doctype html><title>Picaphone program</title><body style="margin:0;background:#000;overflow:hidden">' +
+      '<img src="/program.mjpg" style="width:100vw;height:100vh;object-fit:contain;display:block">');
+  }
+}).on('error', (e) => console.warn('program output:', e.message)).listen(PROGRAM_PORT, '127.0.0.1');
+ipcMain.on('program:frame', (_e, buf) => {
+  const jpg = Buffer.from(buf);
+  for (const res of watchers) {
+    if (res.writableLength > 4e6) continue; // a slow watcher skips frames instead of piling them up
+    res.write(`--frame\r\nContent-Type: image/jpeg\r\nContent-Length: ${jpg.length}\r\n\r\n`);
+    res.write(jpg); res.write('\r\n');
+  }
+});
+ipcMain.handle('program:url', () => programUrl);
+
+// Recordings made in the window (the program, and phones paired by QR code) arrive as MediaRecorder chunks.
+// They are written to a ".rec" file, which the library ignores, and remuxed into a normal video when they stop.
+const takes = new Map(); // token → { fd, part, file }
+ipcMain.handle('take:open', (_e, name, ext) => {
+  fs.mkdirSync(folder(), { recursive: true });
+  const file = path.join(folder(), `${recorder.safe(name)} ${recorder.stamp()}.${ext === 'webm' ? 'webm' : 'mp4'}`);
+  const part = file + '.rec';
+  const token = crypto.randomUUID();
+  takes.set(token, { fd: fs.openSync(part, 'w'), part, file });
+  return token;
+});
+ipcMain.handle('take:chunk', (_e, token, buf) => { const t = takes.get(token); if (t) fs.writeSync(t.fd, Buffer.from(buf)); });
+ipcMain.handle('take:close', async (_e, token) => {
+  const t = takes.get(token);
+  if (!t) return;
+  takes.delete(token);
+  fs.closeSync(t.fd);
+  await recorder.remux(t.part, t.file);
+  return t.file;
+});
 
 // ---------- what the window can ask for ----------
 
@@ -143,18 +204,12 @@ ipcMain.handle('library:rename', (_e, f, name) => {
   return to;
 });
 ipcMain.handle('copy', (_e, text) => clipboard.writeText(text));
-ipcMain.handle('viewer:open', () => { openViewer(); });
 ipcMain.handle('rtsp', async (_e, id) => phones.rtspUrl(await phone(id)));
 
 // ---------- life cycle ----------
 
 app.whenReady().then(() => {
   load();
-  protocol.handle('picaphone', (req) => {
-    const file = path.join(WEB, decodeURIComponent(new URL(req.url).pathname));
-    if (!file.startsWith(WEB + path.sep)) return new Response('Not found', { status: 404 });
-    return net.fetch(pathToFileURL(file).toString());
-  });
   createWindow();
   scan();
   setInterval(scan, 8000);
@@ -171,4 +226,5 @@ app.on('before-quit', (e) => {
   [...recorder.active.keys()].forEach(recorder.stop);
   Promise.all(done).then(() => app.quit());
 });
+app.on('will-quit', () => { live.forEach((p) => p.kill()); takes.forEach((t) => fs.closeSync(t.fd)); });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });

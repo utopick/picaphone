@@ -72,3 +72,48 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; padding: 0; ma
 #toasts { position: fixed; right: 20px; bottom: 20px; display: grid; gap: 8px; z-index: 10; }
 .toast { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; max-width: 420px; box-shadow: 0 8px 30px #0008; display: flex; gap: 10px; align-items: center; }
 .toast.err { border-color: var(--red); }
+
+/* ---------- studio ---------- */
+main:has(.studio) { padding: 0; overflow: hidden; }
+.studio { height: 100vh; display: grid; grid-template-rows: 1fr auto; }
+.stage { min-height: 0; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.stage > .notice { margin: auto; }
+.tiles { flex: 1; min-height: 0; display: grid; gap: 10px; }
+.tile, .bigwrap, .monwrap { position: relative; background: #000; border-radius: 10px; overflow: hidden; outline: 2px solid transparent; outline-offset: -2px; }
+.tile { cursor: pointer; min-height: 0; }
+.tile.sel { outline-color: var(--accent); }
+.tile.onair, .bigwrap.onair { outline-color: var(--red); }
+canvas.feed { display: block; width: 100%; height: 100%; }
+.tag { position: absolute; left: 8px; top: 8px; background: #000a; border-radius: 6px; padding: 2px 8px; font-size: 12px; white-space: pre; pointer-events: none; }
+.onair > .tag { background: var(--red); }
+.bigwrap { flex: 1; min-height: 0; }
+.bigwrap canvas { cursor: crosshair; }
+.belt { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: var(--panel); border-radius: 12px; padding: 8px; }
+.beltbtn { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 10px; min-width: 64px; font-size: 11px; color: var(--muted); }
+.beltbtn .ico { font-size: 18px; line-height: 1.1; color: var(--text); }
+.beltbtn[aria-pressed=true] { background: var(--accent); color: var(--text); }
+.beltbtn.rec { background: var(--red); color: var(--text); }
+.beltrange { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); padding: 0 8px; }
+.beltrange input[type=range] { width: 120px; accent-color: var(--accent); }
+.beltrange output { min-width: 40px; font-variant-numeric: tabular-nums; color: var(--text); }
+.strip { display: flex; gap: 8px; height: 96px; flex: none; overflow-x: auto; }
+.strip .tile { width: 170px; flex: none; }
+.gridbtn { flex: none; }
+.dock { display: flex; gap: 16px; align-items: stretch; background: var(--panel); border-top: 1px solid var(--line); padding: 12px 16px; }
+.monwrap { width: 300px; aspect-ratio: 16 / 9; flex: none; outline-color: var(--red); }
+.mix { display: flex; flex-direction: column; justify-content: center; gap: 8px; min-width: 0; }
+.mix .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mix .sub { color: var(--muted); font-size: 12px; }
+.seg { display: flex; gap: 2px; }
+.seg button { border-radius: 0; padding: 6px 10px; }
+.seg button:first-child { border-radius: 10px 0 0 10px; }
+.seg button:last-child { border-radius: 0 10px 10px 0; }
+.seg button[aria-pressed=true], .mix button[aria-pressed=true] { background: var(--accent); }
+.mix .slider { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+.mix .slider input { width: 120px; accent-color: var(--accent); }
+.mix .slider output { min-width: 44px; color: var(--text); font-variant-numeric: tabular-nums; }
+button.take { background: var(--red); font-weight: 700; padding: 8px 20px; }
+#pairDialog { text-align: center; max-width: 440px; }
+#pairDialog .qr img { background: #fff; border-radius: 8px; }
+#pairDialog .paircode { font: 600 28px/1.2 ui-monospace, Menlo, monospace; letter-spacing: .15em; margin: 8px 0; }
+#pairDialog .sub { color: var(--muted); }

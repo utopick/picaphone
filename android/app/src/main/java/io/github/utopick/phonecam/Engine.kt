@@ -424,7 +424,12 @@ object Engine {
             leg.pc.addTrack(track, listOf("phonecam"))
             offer(leg, JSONObject())
         }
+        // A viewer that took the call but never answered (closed or frozen) would leave the phone calling forever.
+        h.removeCallbacks(answerTimeout)
+        h.postDelayed(answerTimeout, 15000)
     }
+
+    private val answerTimeout = Runnable { if (running && call?.answered == false) retry("No answer from the viewer") }
 
     private class Sdp(val ok: (SessionDescription?) -> Unit = {}) : SdpObserver {
         override fun onCreateSuccess(d: SessionDescription) = ok(d)

@@ -1,9 +1,9 @@
-// The desktop window: the phone list with health on the left, and either a phone's controls or the recordings.
+// The desktop window: the phone list with health on the left, and the studio, a phone's controls or the recordings.
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids.filter((k) => k != null)); return e; };
 
 let phones = [];
-let view = { kind: 'none' }; // { kind: 'phone', id } or { kind: 'library' }
+let view = { kind: 'studio' }; // or { kind: 'phone', id } or { kind: 'library' }
 let panel = null; // the mounted control panel, destroyed when the view changes
 const health = {}; // phone id → last /api/status health
 
@@ -40,7 +40,14 @@ function batteryIcon(pct) {
 
 function renderPhones() {
   const list = $('phones');
-  if (!phones.length) {
+  // Phones paired by QR code stream to the studio only, so they have no health or settings here.
+  const paired = Studio.paired().map((s) => {
+    const card = el('div', { className: 'phone' }, el('div', { className: 'name' }, el('span', { className: 'dot online' }), s.name),
+      el('div', { className: 'sub', textContent: 'paired by QR code · live' }));
+    card.onclick = () => { show({ kind: 'studio' }); Studio.focus(s.key); };
+    return card;
+  });
+  if (!phones.length && !paired.length) {
     list.replaceChildren(el('div', { className: 'empty', textContent: 'No phones yet. On the phone, open Picaphone and tap "Start network camera". It appears here within a few seconds if both are on the same Wi-Fi.' }));
     return;
   }
@@ -59,9 +66,10 @@ function renderPhones() {
       el('div', { className: 'name' }, el('span', { className: 'dot' + (p.recording ? ' rec' : p.online ? ' online' : '') }), p.name),
       el('div', { className: 'sub', textContent: `${p.host} · ${!p.online ? 'offline' : p.hasPassword ? 'online' : 'needs its password'}` }),
       chips.length ? el('div', { className: 'chips' }, ...chips) : null);
-    card.onclick = () => show({ kind: 'phone', id: p.id });
+    // A phone with a live picture opens big in the studio; one that is offline or needs its password opens its own page.
+    card.onclick = () => (Studio.has('net:' + p.id) ? (show({ kind: 'studio' }), Studio.focus('net:' + p.id)) : show({ kind: 'phone', id: p.id }));
     return card;
-  }));
+  }), ...paired);
 }
 
 async function pollHealth() {
@@ -75,6 +83,7 @@ pc.on('phones', (list) => {
   const before = JSON.stringify(phones.map((p) => [p.id, p.online, p.hasPassword, !!p.recording]));
   phones = list;
   renderPhones();
+  Studio.sync(list);
   // Redraw the open phone only when something that changes its page happened.
   if (view.kind === 'phone' && before !== JSON.stringify(phones.map((p) => [p.id, p.online, p.hasPassword, !!p.recording]))) show(view);
 });
@@ -91,18 +100,15 @@ function show(v) {
   view = v;
   panel?.destroy(); panel = null;
   $('library').classList.toggle('on', v.kind === 'library');
+  $('studio').classList.toggle('on', v.kind === 'studio');
   renderPhones();
   if (v.kind === 'library') return showLibrary();
   if (v.kind === 'phone') return showPhone(phones.find((p) => p.id === v.id));
-  $('main').replaceChildren(el('div', { className: 'notice' },
-    el('h1', { textContent: 'Welcome' }),
-    el('p', { textContent: 'Pick a phone on the left to see its camera, change its settings and record it. ' +
-      'Phones appear by themselves when they are in network camera mode on the same Wi-Fi as this computer. ' +
-      'A phone using "Stream to a viewer" pairs instead with "Pair a phone by QR code", which works on any network.' })));
+  Studio.mount($('main'));
 }
 
 function showPhone(p) {
-  if (!p) return show({ kind: 'none' });
+  if (!p) return show({ kind: 'studio' });
   const recBtn = p.recording
     ? el('button', { className: 'rec', textContent: `■ Stop  ${fmtTime(p.recording.seconds)}`, onclick: () => pc.record.stop(p.id) })
     : el('button', { className: 'rec', textContent: '● Record', disabled: !p.online || !p.hasPassword, onclick: () => pc.record.start(p.id) });
@@ -112,7 +118,7 @@ function showPhone(p) {
     recBtn,
     el('button', { textContent: 'Copy stream link', title: 'An RTSP link for VLC, OBS or other players', onclick: async () => { await pc.copy(await pc.rtsp(p.id)); toast('Stream link copied. It includes the password, so share it carefully.'); } }),
     el('button', { textContent: 'Rename', onclick: async () => { const r = await ask('Rename phone', 'The name used in this app and for its recordings.', [{ value: p.name }]); if (r) pc.phones.rename(p.id, r[0]); } }),
-    el('button', { className: 'danger', textContent: 'Forget', onclick: () => { pc.phones.forget(p.id); show({ kind: 'none' }); } }));
+    el('button', { className: 'danger', textContent: 'Forget', onclick: () => { pc.phones.forget(p.id); show({ kind: 'studio' }); } }));
 
   if (!p.online) {
     return $('main').replaceChildren(top, el('div', { className: 'notice' }, el('h3', { textContent: 'This phone is offline' }),
@@ -185,7 +191,8 @@ $('player').onclose = () => { const v = $('player').querySelector('video'); v.pa
 // ---------- sidebar buttons ----------
 
 $('library').onclick = () => show({ kind: 'library' });
-$('viewer').onclick = () => pc.viewer();
+$('studio').onclick = () => show({ kind: 'studio' });
+$('viewer').onclick = () => { show({ kind: 'studio' }); Studio.pair(); };
 $('scan').onclick = async () => { $('scan').disabled = true; phones = await pc.phones.scan(); renderPhones(); $('scan').disabled = false; };
 $('add').onclick = async () => {
   const r = await ask('Add a phone by address',
@@ -205,4 +212,4 @@ setInterval(async () => {
   if (p?.recording && $('recBtn')) $('recBtn').textContent = `■ Stop  ${fmtTime(p.recording.seconds)}`;
 }, 1000);
 
-pc.phones.list().then((list) => { phones = list; show({ kind: 'none' }); pollHealth(); setInterval(pollHealth, 5000); });
+pc.phones.list().then((list) => { phones = list; Studio.sync(list); show({ kind: 'studio' }); pollHealth(); setInterval(pollHealth, 5000); });

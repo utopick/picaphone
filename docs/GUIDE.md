@@ -13,6 +13,7 @@ There are three pieces. The phone app does the filming. The desktop app runs on 
 - [Network camera mode](#network-camera-mode)
 - [Adding the phone in Windows 11](#adding-the-phone-in-windows-11)
 - [The desktop app](#the-desktop-app)
+- [The studio](#the-studio)
 - [Camera controls](#camera-controls)
 - [Recording and the library](#recording-and-the-library)
 - [The control page in a browser](#the-control-page-in-a-browser)
@@ -90,9 +91,19 @@ You can download it from the latest run of the "Desktop app" workflow in the rep
 
 Phones in network camera mode on the same Wi-Fi appear on the left by themselves within a few seconds, and the app keeps looking every few seconds. The ↻ button looks again right away. If your network blocks discovery, which some office and hotel networks do, use **Add a phone by address** with the address the phone shows.
 
-**Pair a phone by QR code** opens the [viewer](#streaming-to-a-viewer) in a window of its own, built into the app. Scan its QR code with **Scan QR code** on the phone, under **Stream to a viewer**, and the picture appears. This way works across networks, but recording and the full controls are only in network camera mode.
+**Pair a phone by QR code** shows a QR code and a pairing code in the app's window. Scan it with **Scan QR code** on the phone, under **Stream to a viewer**, and the phone joins the studio. Several phones can scan the same code, and the app keeps it, so paired phones come back by themselves the next time. Pairing works across networks, but a paired phone only offers a flip of the lens, so for the full controls use network camera mode.
 
-The first time you open a phone, the app asks for its password and then remembers it, locked with your system's keychain. Each phone's card shows whether it is online, and once signed in its battery, temperature and warnings such as a hot phone or weak Wi-Fi. At the top of a phone's page you can **Record**, **Copy stream link** (an RTSP link with the password inside, for VLC or OBS), **Rename** the phone and **Forget** it.
+The first time you open a phone, the app asks for its password and then remembers it, locked with your system's keychain. Each phone's card shows whether it is online, and once signed in its battery, temperature and warnings such as a hot phone or weak Wi-Fi. A phone's own page, which **All settings** opens, has every control, and at its top you can **Record**, **Copy stream link** (an RTSP link with the password inside, for VLC or OBS), **Rename** the phone and **Forget** it.
+
+## The studio
+
+The studio is the app's home page. Every phone that is online and signed in, or paired by QR code, shows there as a live picture, in a grid that grows from one picture to 2×2, 3×3 and so on as phones join.
+
+Click a picture to see it big. Under it sits a row of buttons for that camera: putting it on air, the lens, zoom and exposure, rotating, mirroring, the torch, focusing, locking exposure or colour, recording that phone, and **All settings** for everything else. Clicking the big picture focuses and meters on that spot. The other cameras wait in a strip underneath, and **All cameras** brings the grid back.
+
+Along the bottom is the program, which is what goes out. Pick a transition (a cut, a crossfade, a dip to black, a zoom through or a slide) and its length, then press **Take** to put the selected camera on air, or double-click any picture to put it on air at once. **Fade to black** fades the program out and **Fade up** brings it back, and the zoom slider punches in on whatever is on air, which a double-click puts back to 1×.
+
+**Record program** records the program itself into the recordings folder, while each phone can record its own full-quality picture at the same time from its Record button. **Copy OBS link** copies a link to the program that only this computer can open. In OBS, add a Browser Source with that link at 1920×1080 and press **Start Virtual Camera**, and every video call app sees your studio as a webcam. The program has no sound yet.
 
 ## Camera controls
 
@@ -139,7 +150,7 @@ The phone serves the same control panel itself at `http://<phone address>:8000/`
 
 This is the other way to send the picture. It works with any computer that has a browser, but the phone app needs the viewer page open, and it isn't a webcam by itself.
 
-1. On the computer, open https://utopick.github.io/picaphone and choose **Viewer**, or press **Pair a phone by QR code** in the desktop app. It shows a QR code and a pairing code.
+1. On the computer, open https://utopick.github.io/picaphone and choose **Viewer**, or press **Pair a phone by QR code** in the desktop app. It shows a QR code and a pairing code. The web viewer takes one phone at a time, while the desktop app's studio takes as many as you pair.
 2. In the phone app, tap **Scan QR code** under **Stream to a viewer** and point it at the QR code, or tap **Type code** and type the code.
 3. The picture appears in the viewer.
 

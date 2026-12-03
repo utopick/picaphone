@@ -101,4 +101,4 @@ async function list(folder, cacheDir) {
   return files;
 }
 
-module.exports = { start, stop, status, list, active };
+module.exports = { start, stop, status, list, active, remux, safe, stamp, ffmpeg };

@@ -135,7 +135,9 @@ The desktop installers for all three systems come from the "Desktop app" workflo
 | Recording | `desktop/recorder.js` | ffmpeg copies the stream into a fragmented `.part.mp4`, which survives a crash, and remuxes it with `+faststart` on stop. Quitting the app waits for that to finish |
 | The recordings library | `library:*` handlers in `main.js`, `showLibrary` in `app.js` | Every file action checks that the path is inside the recordings folder |
 | The web viewer and camera page | `public/viewer/viewer.js`, `studio.js`, `public/camera/camera.js`, `public/shared.js` | Raise `VERSION` in `public/sw.js` after a change, or installed web apps keep the old files |
-| The viewer inside the desktop app | `openViewer` and the `picaphone://` scheme in `main.js` | It serves `desktop/web/`, a copy of `public/`, because Chromium won't load ES modules from `file://`. Its links point at the public site (`pageUrl` in `viewer.js`), since a phone can't open `picaphone://` |
+| The studio | `desktop/renderer/studio.js`, and the `live:*`, `program:*` and `take:*` handlers in `main.js` | Each network phone's RTSP is rewrapped by ffmpeg (no re-encoding) as fragmented MP4 and played through MediaSource. Every stream carries a number (`gen`), and the window drops bytes from any stream but the one it asked for, because a stray chunk before the init segment breaks the player. Phones paired by QR code use the PeerJS id of the studio's code and the same protocol as the web viewer |
+| The program output | `drawProgram` in `studio.js`, the MJPEG server on `127.0.0.1:47554` in `main.js` | The program is a 1920×1080 canvas drawn 30 times a second by a timer, not `requestAnimationFrame`, and the window has `backgroundThrottling: false`, so it keeps going behind OBS. JPEGs are only made while something watches the stream |
+| Recordings made in the window | `recordStream` in `studio.js`, `take:*` in `main.js` | MediaRecorder chunks go to a `.rec` file, which the library ignores, and are remuxed when the recording stops |
 | The desktop builds | `build` in `desktop/package.json`, `.github/workflows/desktop.yml` | ffmpeg must stay in `asarUnpack`, because a program can't run from inside the app's archive |
 
 ## 6. FAQ and troubleshooting
@@ -176,3 +178,6 @@ The desktop installers for all three systems come from the "Desktop app" workflo
 | Pairing code | The code that links the phone to a viewer, shown as a QR code |
 | Signaling | The first messages that introduce two WebRTC peers. Picaphone uses the public PeerJS server for them |
 | Part file | A recording still being written, `.part.mp4`, playable even if the app crashes |
+| Studio | The desktop app's home page, where every phone is a live picture |
+| Program | What is on air in the studio: what goes to OBS and to the program recording |
+| Take | Putting the selected camera on air with the chosen transition |
